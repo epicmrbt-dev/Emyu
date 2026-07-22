@@ -1,7 +1,14 @@
 {
-  "short_name": "URL起動エミュレーター",
-  "name": "URL起動エミュレーター - Web URL Launcher",
+  "short_name": "Switch Launcher",
+  "name": "Switch Launcher - Web App Emulator",
+  "description": "Nintendo Switch-style launcher for web apps and bookmark games",
   "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
     {
       "src": "/icon-192.png",
       "type": "image/png",
@@ -17,12 +24,15 @@
     {
       "src": "/apple-touch-icon.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "180x180",
+      "purpose": "any"
     }
   ],
   "start_url": "/",
-  "background_color": "#000000",
+  "id": "/",
+  "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "display": "standalone",
-  "orientation": "any"
+  "orientation": "any",
+  "categories": ["utilities", "games", "entertainment"]
 }

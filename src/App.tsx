@@ -42,6 +42,7 @@ import { NewsModal } from './components/NewsModal';
 import { ControllersModal } from './components/ControllersModal';
 import { SleepScreen } from './components/SleepScreen';
 import { AllSoftwareModal } from './components/AllSoftwareModal';
+import { JoyConFrame } from './components/JoyConFrame';
 
 export default function App() {
   // Application state loaded from localStorage
@@ -197,115 +198,167 @@ export default function App() {
 
   const currentSelectedApp = apps[selectedIndex];
 
+  // Helper to close all open modals (Joy-Con HOME button action)
+  const handlePressHome = () => {
+    setIsSettingsOpen(false);
+    setIsAlbumOpen(false);
+    setIsProfileOpen(false);
+    setIsStoreOpen(false);
+    setIsNewsOpen(false);
+    setIsControllersOpen(false);
+    setIsSleepOpen(false);
+    setIsAllSoftwareOpen(false);
+    setActivePlayingApp(null);
+  };
+
+  const handleToggleConsoleFrame = () => {
+    handleUpdateSettings({
+      ...settings,
+      showConsoleFrame: !settings.showConsoleFrame,
+    });
+  };
+
   return (
-    <div className="min-h-screen w-full bg-slate-100 dark:bg-neutral-950 text-gray-900 dark:text-neutral-100 flex flex-col justify-between font-sans transition-colors duration-200 overflow-hidden">
-      {/* Top Navigation Header Bar */}
-      <Header
-        profile={profile}
-        settings={settings}
-        onOpenProfile={() => setIsProfileOpen(true)}
-        onOpenSleep={() => setIsSleepOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        selectedAppTitle={currentSelectedApp?.title}
-      />
-
-      {/* Main Central Game Carousel */}
-      <Carousel
-        apps={apps}
-        selectedIndex={selectedIndex}
-        onSelectIndex={(idx) => setSelectedIndex(idx)}
-        onLaunchApp={handleLaunchApp}
-        onOpenAddModal={() => setIsSettingsOpen(true)}
-        onOpenAllSoftware={() => setIsAllSoftwareOpen(true)}
-        onToggleFavorite={handleToggleFavoriteApp}
-      />
-
-      {/* Bottom Circular Function Buttons Bar */}
-      <BottomBar
-        onOpenNews={() => setIsNewsOpen(true)}
-        onOpenStore={() => setIsStoreOpen(true)}
-        onOpenAlbum={() => setIsAlbumOpen(true)}
-        onOpenControllers={() => setIsControllersOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenSleep={() => setIsSleepOpen(true)}
-        albumCount={album.length}
-      />
-
-      {/* URL Embedded Full Screen App Player */}
-      {activePlayingApp && (
-        <UrlPlayer
-          app={activePlayingApp}
-          onClose={handleClosePlayer}
-          onAddScreenshot={handleAddScreenshot}
+    <JoyConFrame
+      enabled={!!settings.showConsoleFrame}
+      colorScheme={settings.joyConColor || 'neon'}
+      onNavigateLeft={() => {
+        if (selectedIndex > 0) setSelectedIndex(selectedIndex - 1);
+      }}
+      onNavigateRight={() => {
+        if (selectedIndex < apps.length - 1) setSelectedIndex(selectedIndex + 1);
+      }}
+      onPressA={() => {
+        if (currentSelectedApp) {
+          handleLaunchApp(currentSelectedApp);
+        }
+      }}
+      onPressB={handlePressHome}
+      onPressX={() => {
+        if (currentSelectedApp) {
+          handleToggleFavoriteApp(currentSelectedApp.id);
+        }
+      }}
+      onPressY={() => setIsStoreOpen(true)}
+      onPressHome={handlePressHome}
+      onPressCapture={() => {
+        sound.playShutter();
+        setIsAlbumOpen(true);
+      }}
+      onPressPlus={() => setIsSettingsOpen(true)}
+      onPressMinus={() => setIsControllersOpen(true)}
+    >
+      <div className="min-h-screen w-full bg-[#ebf0f2] dark:bg-[#222222] text-gray-900 dark:text-neutral-100 flex flex-col justify-between font-sans transition-colors duration-200 overflow-hidden relative">
+        {/* Top Navigation Header Bar */}
+        <Header
+          profile={profile}
+          settings={settings}
+          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenSleep={() => setIsSleepOpen(true)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenControllers={() => setIsControllersOpen(true)}
+          onToggleConsoleFrame={handleToggleConsoleFrame}
+          selectedAppTitle={currentSelectedApp?.title}
         />
-      )}
 
-      {/* Modals */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        apps={apps}
-        onAddApp={handleAddApp}
-        onUpdateApp={handleUpdateApp}
-        onDeleteApp={handleDeleteApp}
-        settings={settings}
-        onUpdateSettings={handleUpdateSettings}
-        onResetData={handleResetData}
-      />
+        {/* Main Central Game Carousel */}
+        <Carousel
+          apps={apps}
+          selectedIndex={selectedIndex}
+          onSelectIndex={(idx) => setSelectedIndex(idx)}
+          onLaunchApp={handleLaunchApp}
+          onOpenAddModal={() => setIsSettingsOpen(true)}
+          onOpenAllSoftware={() => setIsAllSoftwareOpen(true)}
+          onToggleFavorite={handleToggleFavoriteApp}
+        />
 
-      <AlbumModal
-        isOpen={isAlbumOpen}
-        onClose={() => setIsAlbumOpen(false)}
-        album={album}
-        onDeletePhoto={handleDeletePhoto}
-        onToggleFavoritePhoto={handleToggleFavoritePhoto}
-        onAddPhoto={handleAddScreenshot}
-      />
+        {/* Bottom Circular Function Buttons Bar */}
+        <BottomBar
+          onOpenNews={() => setIsNewsOpen(true)}
+          onOpenStore={() => setIsStoreOpen(true)}
+          onOpenAlbum={() => setIsAlbumOpen(true)}
+          onOpenControllers={() => setIsControllersOpen(true)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenSleep={() => setIsSleepOpen(true)}
+          albumCount={album.length}
+        />
 
-      <ProfileModal
-        isOpen={isProfileOpen}
-        onClose={() => setIsProfileOpen(false)}
-        profile={profile}
-        onUpdateProfile={handleUpdateProfile}
-        friends={friends}
-        apps={apps}
-      />
+        {/* URL Embedded Full Screen App Player */}
+        {activePlayingApp && (
+          <UrlPlayer
+            app={activePlayingApp}
+            onClose={handleClosePlayer}
+            onAddScreenshot={handleAddScreenshot}
+          />
+        )}
 
-      <StoreModal
-        isOpen={isStoreOpen}
-        onClose={() => setIsStoreOpen(false)}
-        installedApps={apps}
-        onAddApp={handleAddApp}
-      />
+        {/* Modals */}
+        <SettingsModal
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+          apps={apps}
+          onAddApp={handleAddApp}
+          onUpdateApp={handleUpdateApp}
+          onDeleteApp={handleDeleteApp}
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+          onResetData={handleResetData}
+        />
 
-      <NewsModal
-        isOpen={isNewsOpen}
-        onClose={() => setIsNewsOpen(false)}
-        articles={news}
-      />
+        <AlbumModal
+          isOpen={isAlbumOpen}
+          onClose={() => setIsAlbumOpen(false)}
+          album={album}
+          onDeletePhoto={handleDeletePhoto}
+          onToggleFavoritePhoto={handleToggleFavoritePhoto}
+          onAddPhoto={handleAddScreenshot}
+        />
 
-      <ControllersModal
-        isOpen={isControllersOpen}
-        onClose={() => setIsControllersOpen(false)}
-        settings={settings}
-        onUpdateSettings={handleUpdateSettings}
-      />
+        <ProfileModal
+          isOpen={isProfileOpen}
+          onClose={() => setIsProfileOpen(false)}
+          profile={profile}
+          onUpdateProfile={handleUpdateProfile}
+          friends={friends}
+          apps={apps}
+        />
 
-      <SleepScreen
-        isOpen={isSleepOpen}
-        onWake={() => setIsSleepOpen(false)}
-      />
+        <StoreModal
+          isOpen={isStoreOpen}
+          onClose={() => setIsStoreOpen(false)}
+          installedApps={apps}
+          onAddApp={handleAddApp}
+        />
 
-      <AllSoftwareModal
-        isOpen={isAllSoftwareOpen}
-        onClose={() => setIsAllSoftwareOpen(false)}
-        apps={apps}
-        onLaunchApp={handleLaunchApp}
-        onOpenAddModal={() => {
-          setIsAllSoftwareOpen(false);
-          setIsSettingsOpen(true);
-        }}
-      />
-    </div>
+        <NewsModal
+          isOpen={isNewsOpen}
+          onClose={() => setIsNewsOpen(false)}
+          articles={news}
+        />
+
+        <ControllersModal
+          isOpen={isControllersOpen}
+          onClose={() => setIsControllersOpen(false)}
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+        />
+
+        <SleepScreen
+          isOpen={isSleepOpen}
+          onWake={() => setIsSleepOpen(false)}
+        />
+
+        <AllSoftwareModal
+          isOpen={isAllSoftwareOpen}
+          onClose={() => setIsAllSoftwareOpen(false)}
+          apps={apps}
+          onLaunchApp={handleLaunchApp}
+          onOpenAddModal={() => {
+            setIsAllSoftwareOpen(false);
+            setIsSettingsOpen(true);
+          }}
+        />
+      </div>
+    </JoyConFrame>
   );
 }

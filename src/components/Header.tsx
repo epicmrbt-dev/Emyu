@@ -9,6 +9,8 @@ interface HeaderProps {
   onOpenProfile: () => void;
   onOpenSleep: () => void;
   onOpenSettings: () => void;
+  onOpenControllers: () => void;
+  onToggleConsoleFrame: () => void;
   selectedAppTitle?: string;
 }
 
@@ -18,6 +20,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenProfile,
   onOpenSleep,
   onOpenSettings,
+  onOpenControllers,
+  onToggleConsoleFrame,
   selectedAppTitle,
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
@@ -103,11 +107,34 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right: Controllers, Wi-Fi, Battery, Clock, Sleep Button */}
       <div className="flex items-center gap-5">
-        {/* Joy-Con Controller Indicator */}
-        <div className="flex items-center gap-1.5 text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-neutral-800/80 px-2.5 py-1 rounded-full text-xs font-medium" title="コントローラー接続済み (Joy-Con)">
-          <Gamepad2 className="w-4 h-4 text-sky-500" />
-          <span className="hidden md:inline text-[11px]">Joy-Con</span>
-        </div>
+        {/* Joy-Con Controller Indicator & Frame Toggle */}
+        <button
+          onClick={() => {
+            sound.playSelect();
+            onOpenControllers();
+          }}
+          className="flex items-center gap-1.5 text-gray-700 dark:text-gray-200 bg-gray-100 hover:bg-gray-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 px-3 py-1 rounded-full text-xs font-bold transition-all active:scale-95 border border-gray-200 dark:border-neutral-700 shadow-sm"
+          title="コントローラー設定 & Joy-Conモード"
+        >
+          <Gamepad2 className="w-4 h-4 text-sky-500 animate-pulse" />
+          <span className="hidden sm:inline text-[11px]">Joy-Con L/R</span>
+        </button>
+
+        {/* Console Frame Mode Toggle */}
+        <button
+          onClick={() => {
+            sound.playClick();
+            onToggleConsoleFrame();
+          }}
+          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all border active:scale-95 ${
+            settings.showConsoleFrame
+              ? 'bg-sky-500 text-white border-sky-600 shadow-md'
+              : 'bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-neutral-700'
+          }`}
+          title="スイッチ本体フレーム表示切替"
+        >
+          {settings.showConsoleFrame ? '🎮 Switch本体' : '🖥️ TVモード'}
+        </button>
 
         {/* Wi-Fi Status */}
         <div className="flex items-center gap-1 text-gray-600 dark:text-gray-300" title="Wi-Fi 接続中 (Online)">

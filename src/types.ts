@@ -42,6 +42,7 @@ export interface Friend {
 }
 
 export type ThemeMode = 'light' | 'dark' | 'neon' | 'oled' | 'cyber';
+export type JoyConColorScheme = 'neon' | 'oled' | 'mario' | 'zelda' | 'splatoon' | 'purple_green';
 
 export interface AppSettings {
   theme: ThemeMode;
@@ -50,6 +51,8 @@ export interface AppSettings {
   autoPlayTimer: boolean;
   gridColumns: number;
   timeFormat: '12h' | '24h';
+  showConsoleFrame?: boolean;
+  joyConColor?: JoyConColorScheme;
 }
 
 export interface NewsArticle {
