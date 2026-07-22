@@ -28,9 +28,13 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
   const [iframeKey, setIframeKey] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadTimeout, setLoadTimeout] = useState<boolean>(false);
+  const [useProxy, setUseProxy] = useState<boolean>(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const targetUrl = normalizeUrl(app.url);
+  const iframeSrc = useProxy
+    ? `/api/proxy?url=${encodeURIComponent(targetUrl)}`
+    : targetUrl;
 
   // Playtime timer
   useEffect(() => {
@@ -158,6 +162,24 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
 
         {/* Right Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Proxy Mode Toggle */}
+          <button
+            onClick={() => {
+              sound.playClick();
+              setUseProxy(!useProxy);
+              setIframeKey((prev) => prev + 1);
+            }}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 shadow-md flex items-center gap-1.5 ${
+              useProxy
+                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                : 'bg-neutral-800 hover:bg-neutral-700 text-gray-300'
+            }`}
+            title={useProxy ? 'プロキシ制限解除モード（ON）' : '直接読み込みモード'}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>{useProxy ? '制限解除ON' : '直接モード'}</span>
+          </button>
+
           {/* Screenshot Button */}
           <button
             id="screenshot-btn"
@@ -283,7 +305,7 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
         <iframe
           key={iframeKey}
           ref={iframeRef}
-          src={targetUrl}
+          src={iframeSrc}
           title={app.title}
           className="w-full h-full border-0 bg-white"
           onLoad={() => setIsLoading(false)}

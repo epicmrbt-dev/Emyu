@@ -33,7 +33,52 @@ const generateTileIconSvg = (title: string, bgGradient: [string, string], symbol
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
-export const DEFAULT_APPS: WebApp[] = [];
+export const DEFAULT_APPS: WebApp[] = [
+  {
+    id: 'app-google',
+    title: 'Google',
+    url: 'https://www.google.com',
+    iconUrl: generateTileIconSvg('GOOGLE', ['#4285F4', '#34A853'], `<circle cx="10" cy="10" r="8" fill="#fff"/>`),
+    category: '検索エンジン',
+    publisher: 'Google LLC',
+    addedAt: '2026-07-21T00:00:00.000Z',
+    playTimeMinutes: 15,
+    favorite: true,
+  },
+  {
+    id: 'app-wikipedia',
+    title: 'Wikipedia',
+    url: 'https://ja.wikipedia.org',
+    iconUrl: generateTileIconSvg('WIKI', ['#333333', '#111111'], `<text x="12" y="18" fill="#fff" font-size="16" font-weight="bold">W</text>`),
+    category: '百科事典',
+    publisher: 'Wikimedia Foundation',
+    addedAt: '2026-07-21T00:00:00.000Z',
+    playTimeMinutes: 8,
+    favorite: false,
+  },
+  {
+    id: 'app-youtube',
+    title: 'YouTube',
+    url: 'https://www.youtube.com',
+    iconUrl: generateTileIconSvg('YOUTUBE', ['#FF0000', '#CC0000'], `<path fill="#fff" d="M8 5v14l11-7z"/>`),
+    category: '動画配信',
+    publisher: 'Google LLC',
+    addedAt: '2026-07-21T00:00:00.000Z',
+    playTimeMinutes: 42,
+    favorite: true,
+  },
+  {
+    id: 'app-yahoo',
+    title: 'Yahoo! JAPAN',
+    url: 'https://www.yahoo.co.jp',
+    iconUrl: generateTileIconSvg('YAHOO', ['#FF0033', '#990000'], `<text x="12" y="18" fill="#fff" font-size="16" font-weight="bold">Y!</text>`),
+    category: 'ポータル',
+    publisher: 'LY Corporation',
+    addedAt: '2026-07-21T00:00:00.000Z',
+    playTimeMinutes: 12,
+    favorite: false,
+  },
+];
 
 export const DEFAULT_PROFILE: UserProfile = {
   name: 'Switch User',
@@ -145,8 +190,8 @@ export const getStoredApps = (): WebApp[] => {
     const data = localStorage.getItem(STORAGE_KEYS.APPS);
     if (!data) return DEFAULT_APPS;
     const apps: WebApp[] = JSON.parse(data);
-    const defaultIds = ['app-2048', 'app-wikipedia', 'app-aistudio', 'app-shadertoy', 'app-wttr'];
-    return apps.filter((a) => !defaultIds.includes(a.id));
+    const validApps = apps.filter((a) => a && a.id && a.title && a.url && a.url.trim().length > 0);
+    return validApps.length > 0 ? validApps : DEFAULT_APPS;
   } catch (e) {
     console.error('Error loading apps:', e);
     return DEFAULT_APPS;
