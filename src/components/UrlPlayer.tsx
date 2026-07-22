@@ -1,7 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { WebApp, AlbumItem } from '../types';
 import { sound } from '../utils/sound';
-import { Home, Camera, RefreshCw, ExternalLink, Minimize2, Maximize2, ShieldAlert, CheckCircle } from 'lucide-react';
+import { normalizeUrl } from '../utils/url';
+import {
+  Home,
+  Camera,
+  RefreshCw,
+  ExternalLink,
+  Minimize2,
+  Maximize2,
+  AlertTriangle,
+  CheckCircle,
+  Loader2,
+  Globe,
+} from 'lucide-react';
 
 interface UrlPlayerProps {
   app: WebApp;
@@ -14,7 +26,11 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
   const [isOverlayMinimized, setIsOverlayMinimized] = useState<boolean>(false);
   const [showCapturedToast, setShowCapturedToast] = useState<boolean>(false);
   const [iframeKey, setIframeKey] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadTimeout, setLoadTimeout] = useState<boolean>(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const targetUrl = normalizeUrl(app.url);
 
   // Playtime timer
   useEffect(() => {
@@ -23,6 +39,19 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Reset loading state when key or URL changes
+  useEffect(() => {
+    setIsLoading(true);
+    setLoadTimeout(false);
+
+    // If loading takes > 5 seconds, show warning banner about X-Frame-Options / slow loading
+    const timeoutTimer = setTimeout(() => {
+      setLoadTimeout(true);
+    }, 5000);
+
+    return () => clearTimeout(timeoutTimer);
+  }, [iframeKey, app.url]);
 
   const formatSessionTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -36,35 +65,45 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
     onClose(totalMinutes);
   };
 
+  const handleOpenExternal = () => {
+    sound.playClick();
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleOpenPopupWindow = () => {
+    sound.playClick();
+    window.open(
+      targetUrl,
+      app.title,
+      'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no,resizable=yes'
+    );
+  };
+
   // Screenshot capture feature
   const handleTakeScreenshot = () => {
     sound.playShutter();
 
-    // Create a canvas snapshot or representative image
     const canvas = document.createElement('canvas');
     canvas.width = 1280;
     canvas.height = 720;
     const ctx = canvas.getContext('2d');
 
     if (ctx) {
-      // Draw backdrop gradient
       const grad = ctx.createLinearGradient(0, 0, 1280, 720);
       grad.addColorStop(0, '#0f172a');
       grad.addColorStop(1, '#1e293b');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1280, 720);
 
-      // Draw stylized app snapshot header
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 48px sans-serif';
       ctx.fillText(app.title, 80, 120);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '24px sans-serif';
-      ctx.fillText(`URL: ${app.url}`, 80, 170);
+      ctx.fillText(`URL: ${targetUrl}`, 80, 170);
       ctx.fillText(`Captured: ${new Date().toLocaleString()}`, 80, 210);
 
-      // Draw game card box preview
       ctx.fillStyle = '#1e1b4b';
       ctx.beginPath();
       ctx.roundRect(80, 260, 1120, 380, 24);
@@ -99,35 +138,35 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col select-none overflow-hidden">
-      {/* Top Floating Control Bar */}
-      <div
-        className={`absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-6 py-3 bg-neutral-900/90 text-white backdrop-blur-md border-b border-neutral-800 transition-transform duration-300 ${
-          isOverlayMinimized ? '-translate-y-full' : 'translate-y-0'
+    <div className="fixed inset-0 z-50 bg-neutral-950 flex flex-col w-screen h-screen overflow-hidden">
+      {/* Top Control Bar - Flex header layout so iframe mouse interactions aren't blocked */}
+      <header
+        className={`w-full bg-neutral-900 border-b border-neutral-800 text-white flex items-center justify-between px-4 sm:px-6 transition-all duration-300 shrink-0 z-30 select-none ${
+          isOverlayMinimized ? 'h-0 py-0 border-b-0 overflow-hidden' : 'h-14 py-2'
         }`}
       >
         {/* Left: App title & Session Timer */}
-        <div className="flex items-center gap-4">
-          <div className="w-9 h-9 rounded-xl overflow-hidden bg-neutral-800 border border-neutral-700">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-lg overflow-hidden bg-neutral-800 border border-neutral-700 shrink-0">
             <img src={app.iconUrl} alt={app.title} className="w-full h-full object-cover" />
           </div>
-          <div>
-            <h3 className="text-sm font-bold truncate max-w-[200px] sm:max-w-xs">{app.title}</h3>
-            <div className="text-[11px] text-sky-400 font-mono">プレイ時間: {formatSessionTime(sessionSeconds)}</div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold truncate max-w-[160px] sm:max-w-xs">{app.title}</h3>
+            <div className="text-[10px] text-sky-400 font-mono">時間: {formatSessionTime(sessionSeconds)}</div>
           </div>
         </div>
 
-        {/* Center/Right Action Buttons */}
-        <div className="flex items-center gap-3">
+        {/* Right Action Buttons */}
+        <div className="flex items-center gap-2 shrink-0">
           {/* Screenshot Button */}
           <button
             id="screenshot-btn"
             onClick={handleTakeScreenshot}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-md"
-            title="スクリーンショットを撮影 (Take Screenshot)"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-all active:scale-95 shadow-md"
+            title="スクリーンショットを撮影"
           >
-            <Camera className="w-4 h-4" />
-            <span className="hidden sm:inline">キャプチャ</span>
+            <Camera className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">キャプチャ</span>
           </button>
 
           {/* Reload Page */}
@@ -137,62 +176,120 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
               setIframeKey((prev) => prev + 1);
             }}
             className="p-2 rounded-full bg-neutral-800 hover:bg-neutral-700 text-gray-200 transition-colors"
-            title="再読み込み (Reload)"
+            title="再読み込み"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
 
-          {/* Open in New Tab */}
-          <a
-            href={app.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-2 rounded-full bg-neutral-800 hover:bg-neutral-700 text-gray-200 transition-colors"
-            title="新しいタブで開く (New Tab)"
+          {/* Open Direct in New Tab */}
+          <button
+            onClick={handleOpenExternal}
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all active:scale-95 shadow-md"
+            title="新しいタブで直接開く"
           >
-            <ExternalLink className="w-4 h-4" />
-          </a>
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">新しいタブで開く</span>
+          </button>
+
+          {/* Minimize Header Toggle */}
+          <button
+            onClick={() => setIsOverlayMinimized(true)}
+            className="p-2 rounded-full bg-neutral-800 hover:bg-neutral-700 text-gray-300 transition-colors"
+            title="バーを最小化"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+          </button>
 
           {/* Home Button */}
           <button
             id="url-player-home-btn"
             onClick={handleHomeClick}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-md ml-2"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition-all active:scale-95 shadow-md ml-1"
             title="HOME画面に戻る"
           >
-            <Home className="w-4 h-4" />
+            <Home className="w-3.5 h-3.5" />
             <span>HOME</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Overlay Toggle Tab when minimized */}
-      <button
-        onClick={() => setIsOverlayMinimized(!isOverlayMinimized)}
-        className="absolute top-2 right-6 z-30 p-2 rounded-full bg-neutral-900/80 text-white border border-neutral-700 hover:bg-neutral-800 backdrop-blur-sm"
-        title={isOverlayMinimized ? 'コントロールバーを表示' : 'コントロールバーを隠す'}
-      >
-        {isOverlayMinimized ? <Maximize2 className="w-4 h-4" /> : <Minimize2 className="w-4 h-4" />}
-      </button>
+      {/* Restore Bar Floating Toggle when Minimized */}
+      {isOverlayMinimized && (
+        <button
+          onClick={() => setIsOverlayMinimized(false)}
+          className="fixed top-3 right-4 z-40 p-2 rounded-full bg-neutral-900/90 text-white border border-neutral-700 hover:bg-neutral-800 backdrop-blur-md shadow-xl transition-all hover:scale-105 active:scale-95"
+          title="コントロールバーを表示"
+        >
+          <Maximize2 className="w-4 h-4 text-sky-400" />
+        </button>
+      )}
 
       {/* Toast Notification for Screenshot */}
       {showCapturedToast && (
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-2xl animate-bounce">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-2xl animate-bounce">
           <CheckCircle className="w-4 h-4" />
           <span>スクリーンショットをアルバムに保存しました！ 📸</span>
         </div>
       )}
 
-      {/* Embedded App iFrame */}
-      <div className="flex-1 w-full h-full relative pt-12">
+      {/* Iframe Viewport Container */}
+      <div className="flex-1 w-full h-full relative overflow-hidden bg-neutral-900">
+        {/* Loading Spinner overlay */}
+        {isLoading && (
+          <div className="absolute inset-0 z-20 bg-neutral-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center">
+            <div className="w-16 h-16 mb-4 rounded-2xl overflow-hidden bg-neutral-800 border border-neutral-700 p-2 shadow-xl animate-pulse">
+              <img src={app.iconUrl} alt={app.title} className="w-full h-full object-cover rounded-xl" />
+            </div>
+            <div className="flex items-center gap-2 text-sky-400 font-bold text-base mb-1">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Webアプリを読み込み中...</span>
+            </div>
+            <p className="text-xs text-gray-400 max-w-sm truncate">{targetUrl}</p>
+          </div>
+        )}
+
+        {/* Slow Loading / X-Frame-Options Warning Ribbon */}
+        {loadTimeout && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 w-full max-w-2xl px-4">
+            <div className="bg-amber-950/95 border border-amber-600/60 text-amber-100 rounded-2xl p-3 shadow-2xl backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+                <span>
+                  画面が表示されない・固まっている場合はセキュリティ制限（X-Frame-Options）の可能性があります。
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={handleOpenExternal}
+                  className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold flex items-center gap-1 shadow-md transition-all active:scale-95"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>新しいタブで開く</span>
+                </button>
+                <button
+                  onClick={handleOpenPopupWindow}
+                  className="px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold flex items-center gap-1 transition-all"
+                  title="ポップアップウィンドウで開く"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">別窓</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Embedded Application iFrame */}
         <iframe
           key={iframeKey}
           ref={iframeRef}
-          src={app.url}
+          src={targetUrl}
           title={app.title}
           className="w-full h-full border-0 bg-white"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          sandbox="allow-forms allow-modals allow-popups allow-presentation allow-same-origin allow-scripts"
+          onLoad={() => setIsLoading(false)}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; camera; microphone; geolocation; display-capture"
+          sandbox="allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads allow-pointer-lock"
+          referrerPolicy="no-referrer-when-downgrade"
         />
       </div>
     </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { WebApp, AppSettings, ThemeMode } from '../types';
 import { sound } from '../utils/sound';
+import { normalizeUrl } from '../utils/url';
 import { X, Plus, Trash2, Edit3, Image, Volume2, VolumeX, Sun, Moon, Palette, Check, RefreshCw, Upload, Download, Globe } from 'lucide-react';
 
 interface SettingsModalProps {
@@ -103,6 +104,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
     sound.playSelect();
 
+    const normalizedUrl = normalizeUrl(formUrl);
+
     const finalIcon = formIconUrl.trim() || `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
         <rect width="400" height="400" fill="#3b82f6" rx="24"/>
@@ -115,7 +118,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onUpdateApp({
         ...editingApp,
         title: formTitle,
-        url: formUrl,
+        url: normalizedUrl,
         iconUrl: finalIcon,
         category: formCategory,
         publisher: formPublisher,
@@ -125,7 +128,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const newApp: WebApp = {
         id: `app-${Date.now()}`,
         title: formTitle,
-        url: formUrl,
+        url: normalizedUrl,
         iconUrl: finalIcon,
         category: formCategory,
         publisher: formPublisher,
