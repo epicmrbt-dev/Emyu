@@ -1,0 +1,295 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect } from 'react';
+import {
+  WebApp,
+  AlbumItem,
+  UserProfile,
+  Friend,
+  AppSettings,
+  NewsArticle,
+} from './types';
+import {
+  getStoredApps,
+  saveStoredApps,
+  getStoredAlbum,
+  saveStoredAlbum,
+  getStoredProfile,
+  saveStoredProfile,
+  getStoredFriends,
+  saveStoredFriends,
+  getStoredSettings,
+  saveStoredSettings,
+  DEFAULT_NEWS,
+  DEFAULT_APPS,
+  DEFAULT_ALBUM,
+} from './utils/storage';
+import { sound } from './utils/sound';
+
+import { Header } from './components/Header';
+import { Carousel } from './components/Carousel';
+import { BottomBar } from './components/BottomBar';
+import { UrlPlayer } from './components/UrlPlayer';
+import { SettingsModal } from './components/SettingsModal';
+import { AlbumModal } from './components/AlbumModal';
+import { ProfileModal } from './components/ProfileModal';
+import { StoreModal } from './components/StoreModal';
+import { NewsModal } from './components/NewsModal';
+import { ControllersModal } from './components/ControllersModal';
+import { SleepScreen } from './components/SleepScreen';
+import { AllSoftwareModal } from './components/AllSoftwareModal';
+
+export default function App() {
+  // Application state loaded from localStorage
+  const [apps, setApps] = useState<WebApp[]>(() => getStoredApps());
+  const [album, setAlbum] = useState<AlbumItem[]>(() => getStoredAlbum());
+  const [profile, setProfile] = useState<UserProfile>(() => getStoredProfile());
+  const [friends, setFriends] = useState<Friend[]>(() => getStoredFriends());
+  const [settings, setSettings] = useState<AppSettings>(() => getStoredSettings());
+  const [news] = useState<NewsArticle[]>(DEFAULT_NEWS);
+
+  // Carousel selection index
+  const [selectedIndex, setSelectedIndex] = useState<number>(0);
+
+  // Active playing app iframe modal
+  const [activePlayingApp, setActivePlayingApp] = useState<WebApp | null>(null);
+
+  // Active UI modals
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [isAlbumOpen, setIsAlbumOpen] = useState<boolean>(false);
+  const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [isStoreOpen, setIsStoreOpen] = useState<boolean>(false);
+  const [isNewsOpen, setIsNewsOpen] = useState<boolean>(false);
+  const [isControllersOpen, setIsControllersOpen] = useState<boolean>(false);
+  const [isSleepOpen, setIsSleepOpen] = useState<boolean>(false);
+  const [isAllSoftwareOpen, setIsAllSoftwareOpen] = useState<boolean>(false);
+
+  // Sync settings with Sound synthesizer
+  useEffect(() => {
+    sound.setEnabled(settings.soundEnabled);
+    sound.setVolume(settings.soundVolume);
+  }, [settings]);
+
+  // Apply Theme Classes to document
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('dark', 'neon-theme', 'oled-theme');
+
+    if (settings.theme === 'dark') {
+      root.classList.add('dark');
+    } else if (settings.theme === 'neon') {
+      root.classList.add('dark', 'neon-theme');
+    } else if (settings.theme === 'oled') {
+      root.classList.add('dark', 'oled-theme');
+    }
+  }, [settings.theme]);
+
+  // Save changes to localStorage
+  const handleUpdateApps = (newApps: WebApp[]) => {
+    setApps(newApps);
+    saveStoredApps(newApps);
+  };
+
+  const handleAddApp = (newApp: WebApp) => {
+    const updated = [newApp, ...apps];
+    handleUpdateApps(updated);
+    setSelectedIndex(0);
+  };
+
+  const handleUpdateApp = (updatedApp: WebApp) => {
+    const updated = apps.map((a) => (a.id === updatedApp.id ? updatedApp : a));
+    handleUpdateApps(updated);
+  };
+
+  const handleDeleteApp = (appId: string) => {
+    const updated = apps.filter((a) => a.id !== appId);
+    handleUpdateApps(updated);
+    if (selectedIndex >= updated.length) {
+      setSelectedIndex(Math.max(0, updated.length - 1));
+    }
+  };
+
+  const handleToggleFavoriteApp = (appId: string) => {
+    sound.playSelect();
+    const updated = apps.map((a) => (a.id === appId ? { ...a, favorite: !a.favorite } : a));
+    handleUpdateApps(updated);
+  };
+
+  // Launch app
+  const handleLaunchApp = (app: WebApp) => {
+    setActivePlayingApp(app);
+  };
+
+  // Close app viewer and save play time
+  const handleClosePlayer = (playedMinutes: number) => {
+    if (activePlayingApp) {
+      const updated = apps.map((a) =>
+        a.id === activePlayingApp.id
+          ? {
+              ...a,
+              playTimeMinutes: (a.playTimeMinutes || 0) + playedMinutes,
+              lastPlayedAt: new Date().toISOString(),
+            }
+          : a
+      );
+      handleUpdateApps(updated);
+    }
+    setActivePlayingApp(null);
+  };
+
+  // Album actions
+  const handleAddScreenshot = (item: AlbumItem) => {
+    const updated = [item, ...album];
+    setAlbum(updated);
+    saveStoredAlbum(updated);
+  };
+
+  const handleDeletePhoto = (id: string) => {
+    const updated = album.filter((a) => a.id !== id);
+    setAlbum(updated);
+    saveStoredAlbum(updated);
+  };
+
+  const handleToggleFavoritePhoto = (id: string) => {
+    const updated = album.map((a) => (a.id === id ? { ...a, favorite: !a.favorite } : a));
+    setAlbum(updated);
+    saveStoredAlbum(updated);
+  };
+
+  // Profile update
+  const handleUpdateProfile = (newProfile: UserProfile) => {
+    setProfile(newProfile);
+    saveStoredProfile(newProfile);
+  };
+
+  // Settings update
+  const handleUpdateSettings = (newSettings: AppSettings) => {
+    setSettings(newSettings);
+    saveStoredSettings(newSettings);
+  };
+
+  // Reset data
+  const handleResetData = () => {
+    localStorage.clear();
+    setApps(DEFAULT_APPS);
+    setAlbum(DEFAULT_ALBUM);
+    setSelectedIndex(0);
+  };
+
+  const currentSelectedApp = apps[selectedIndex];
+
+  return (
+    <div className="min-h-screen w-full bg-slate-100 dark:bg-neutral-950 text-gray-900 dark:text-neutral-100 flex flex-col justify-between font-sans transition-colors duration-200 overflow-hidden">
+      {/* Top Navigation Header Bar */}
+      <Header
+        profile={profile}
+        settings={settings}
+        onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenSleep={() => setIsSleepOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        selectedAppTitle={currentSelectedApp?.title}
+      />
+
+      {/* Main Central Game Carousel */}
+      <Carousel
+        apps={apps}
+        selectedIndex={selectedIndex}
+        onSelectIndex={(idx) => setSelectedIndex(idx)}
+        onLaunchApp={handleLaunchApp}
+        onOpenAddModal={() => setIsSettingsOpen(true)}
+        onOpenAllSoftware={() => setIsAllSoftwareOpen(true)}
+        onToggleFavorite={handleToggleFavoriteApp}
+      />
+
+      {/* Bottom Circular Function Buttons Bar */}
+      <BottomBar
+        onOpenNews={() => setIsNewsOpen(true)}
+        onOpenStore={() => setIsStoreOpen(true)}
+        onOpenAlbum={() => setIsAlbumOpen(true)}
+        onOpenControllers={() => setIsControllersOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenSleep={() => setIsSleepOpen(true)}
+        albumCount={album.length}
+      />
+
+      {/* URL Embedded Full Screen App Player */}
+      {activePlayingApp && (
+        <UrlPlayer
+          app={activePlayingApp}
+          onClose={handleClosePlayer}
+          onAddScreenshot={handleAddScreenshot}
+        />
+      )}
+
+      {/* Modals */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        apps={apps}
+        onAddApp={handleAddApp}
+        onUpdateApp={handleUpdateApp}
+        onDeleteApp={handleDeleteApp}
+        settings={settings}
+        onUpdateSettings={handleUpdateSettings}
+        onResetData={handleResetData}
+      />
+
+      <AlbumModal
+        isOpen={isAlbumOpen}
+        onClose={() => setIsAlbumOpen(false)}
+        album={album}
+        onDeletePhoto={handleDeletePhoto}
+        onToggleFavoritePhoto={handleToggleFavoritePhoto}
+        onAddPhoto={handleAddScreenshot}
+      />
+
+      <ProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        profile={profile}
+        onUpdateProfile={handleUpdateProfile}
+        friends={friends}
+        apps={apps}
+      />
+
+      <StoreModal
+        isOpen={isStoreOpen}
+        onClose={() => setIsStoreOpen(false)}
+        installedApps={apps}
+        onAddApp={handleAddApp}
+      />
+
+      <NewsModal
+        isOpen={isNewsOpen}
+        onClose={() => setIsNewsOpen(false)}
+        articles={news}
+      />
+
+      <ControllersModal
+        isOpen={isControllersOpen}
+        onClose={() => setIsControllersOpen(false)}
+        settings={settings}
+        onUpdateSettings={handleUpdateSettings}
+      />
+
+      <SleepScreen
+        isOpen={isSleepOpen}
+        onWake={() => setIsSleepOpen(false)}
+      />
+
+      <AllSoftwareModal
+        isOpen={isAllSoftwareOpen}
+        onClose={() => setIsAllSoftwareOpen(false)}
+        apps={apps}
+        onLaunchApp={handleLaunchApp}
+        onOpenAddModal={() => {
+          setIsAllSoftwareOpen(false);
+          setIsSettingsOpen(true);
+        }}
+      />
+    </div>
+  );
+}
