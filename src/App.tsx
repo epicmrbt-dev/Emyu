@@ -28,6 +28,7 @@ import {
   DEFAULT_ALBUM,
 } from './utils/storage';
 import { sound } from './utils/sound';
+import { normalizeUrl } from './utils/url';
 
 import { Header } from './components/Header';
 import { Carousel } from './components/Carousel';
@@ -118,9 +119,24 @@ export default function App() {
     handleUpdateApps(updated);
   };
 
-  // Launch app
+  // Launch app in a new tab
   const handleLaunchApp = (app: WebApp) => {
-    setActivePlayingApp(app);
+    sound.playSelect();
+    const targetUrl = normalizeUrl(app.url);
+    if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+    // Update play history
+    const updated = apps.map((a) =>
+      a.id === app.id
+        ? {
+            ...a,
+            playTimeMinutes: (a.playTimeMinutes || 0) + 1,
+            lastPlayedAt: new Date().toISOString(),
+          }
+        : a
+    );
+    handleUpdateApps(updated);
   };
 
   // Close app viewer and save play time
