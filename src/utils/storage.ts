@@ -241,3 +241,83 @@ export const saveStoredSettings = (settings: AppSettings) => {
     console.error('Error saving settings:', e);
   }
 };
+
+// Save Code Export / Import Utilities
+export const generateSaveCode = (): string => {
+  try {
+    const saveData = {
+      apps: getStoredApps(),
+      profile: getStoredProfile(),
+      settings: getStoredSettings(),
+      album: getStoredAlbum(),
+      friends: getStoredFriends(),
+      exportedAt: new Date().toISOString(),
+      version: '1.0',
+    };
+    const jsonStr = JSON.stringify(saveData);
+    const code = btoa(
+      encodeURIComponent(jsonStr).replace(/%([0-9A-F]{2})/g, (_, p1) =>
+        String.fromCharCode(parseInt(p1, 16))
+      )
+    );
+    return `SWITCH-${code}`;
+  } catch (e) {
+    console.error('Error generating save code:', e);
+    return '';
+  }
+};
+
+export const restoreFromSaveCode = (
+  code: string
+): { success: boolean; message: string } => {
+  try {
+    let cleanCode = code.trim();
+    if (!cleanCode) {
+      return { success: false, message: 'セーブコードが入力されていません。' };
+    }
+
+    if (cleanCode.startsWith('SWITCH-')) {
+      cleanCode = cleanCode.substring(7);
+    }
+
+    let jsonStr = '';
+    try {
+      jsonStr = decodeURIComponent(
+        Array.prototype.map
+          .call(atob(cleanCode), (c: string) =>
+            '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+          )
+          .join('')
+      );
+    } catch (decodeErr) {
+      jsonStr = cleanCode; // Fallback to raw JSON string if direct JSON was provided
+    }
+
+    const saveData = JSON.parse(jsonStr);
+
+    if (saveData.apps && Array.isArray(saveData.apps)) {
+      saveStoredApps(saveData.apps);
+    }
+    if (saveData.profile) {
+      saveStoredProfile(saveData.profile);
+    }
+    if (saveData.settings) {
+      saveStoredSettings(saveData.settings);
+    }
+    if (saveData.album && Array.isArray(saveData.album)) {
+      saveStoredAlbum(saveData.album);
+    }
+    if (saveData.friends && Array.isArray(saveData.friends)) {
+      saveStoredFriends(saveData.friends);
+    }
+
+    return { success: true, message: 'セーブデータが正常に復元されました！' };
+  } catch (e: any) {
+    console.error('Failed to parse save code:', e);
+    return {
+      success: false,
+      message: '無効なセーブコード形式です。正しいコードを入力してください。',
+    };
+  }
+};
+

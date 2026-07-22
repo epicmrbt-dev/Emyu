@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { WebApp, AppSettings, ThemeMode } from '../types';
 import { sound } from '../utils/sound';
 import { normalizeUrl } from '../utils/url';
-import { X, Plus, Trash2, Edit3, Image, Volume2, VolumeX, Sun, Moon, Palette, Check, RefreshCw, Upload, Download, Globe } from 'lucide-react';
+import { generateSaveCode, restoreFromSaveCode } from '../utils/storage';
+import { X, Plus, Trash2, Edit3, Image, Volume2, VolumeX, Sun, Moon, Palette, Check, RefreshCw, Upload, Download, Globe, Key, Copy, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -38,7 +39,62 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [formCategory, setFormCategory] = useState<string>('Game');
   const [formPublisher, setFormPublisher] = useState<string>('');
 
+  // Save code state
+  const [issuedSaveCode, setIssuedSaveCode] = useState<string>('');
+  const [inputSaveCode, setInputSaveCode] = useState<string>('');
+  const [copySuccess, setCopySuccess] = useState<boolean>(false);
+  const [restoreMessage, setRestoreMessage] = useState<{ text: string; isError: boolean } | null>(null);
+
   if (!isOpen) return null;
+
+  const handleGenerateCode = () => {
+    sound.playSelect();
+    const code = generateSaveCode();
+    setIssuedSaveCode(code);
+    setCopySuccess(false);
+  };
+
+  const handleCopyCode = async () => {
+    if (!issuedSaveCode) return;
+    try {
+      await navigator.clipboard.writeText(issuedSaveCode);
+      sound.playClick();
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 3000);
+    } catch (e) {
+      console.error('Failed to copy save code:', e);
+    }
+  };
+
+  const handleDownloadBackupFile = () => {
+    if (!issuedSaveCode) return;
+    sound.playSelect();
+    const element = document.createElement('a');
+    const file = new Blob([issuedSaveCode], { type: 'text/plain' });
+    element.href = URL.createObjectURL(file);
+    element.download = `switch-launcher-save-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+  };
+
+  const handleRestoreSaveCode = () => {
+    if (!inputSaveCode.trim()) {
+      setRestoreMessage({ text: 'セーブコードを入力してください。', isError: true });
+      return;
+    }
+
+    sound.playSelect();
+    const result = restoreFromSaveCode(inputSaveCode);
+    if (result.success) {
+      setRestoreMessage({ text: result.message, isError: false });
+      setTimeout(() => {
+        window.location.reload();
+      }, 1200);
+    } else {
+      setRestoreMessage({ text: result.message, isError: true });
+    }
+  };
 
   const handleOpenAddForm = () => {
     sound.playSelect();
@@ -530,9 +586,122 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* TAB 4: Data */}
             {activeTab === 'data' && (
-              <div className="space-y-6">
-                <h3 className="text-base font-bold text-gray-900 dark:text-white">データ管理・初期化</h3>
+              <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">セーブデータ管理・引継ぎ</h3>
 
+                {/* Section 1: Save Code Export */}
+                <div className="p-5 rounded-2xl border border-gray-200 dark:border-neutral-800 bg-gray-50/70 dark:bg-neutral-800/50 space-y-4">
+                  <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-sm">
+                    <Key className="w-5 h-5" />
+                    <h4>セーブコードの発行 (データのバックアップ)</h4>
+                  </div>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    登録したWEBアプリ、アルバム画像、設定、プロフィールを文字列形式の「セーブコード」として出力します。別の端末やブラウザへ移行する際にお使いください。
+                  </p>
+
+                  {!issuedSaveCode ? (
+                    <button
+                      onClick={handleGenerateCode}
+                      className="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                    >
+                      <Key className="w-4 h-4" />
+                      <span>セーブコードを発行する</span>
+                    </button>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="relative">
+                        <textarea
+                          readOnly
+                          rows={3}
+                          value={issuedSaveCode}
+                          className="w-full p-3 rounded-xl border border-sky-300 dark:border-sky-800 bg-white dark:bg-neutral-900 text-gray-800 dark:text-gray-200 text-xs font-mono break-all focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          onClick={handleCopyCode}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm ${
+                            copySuccess
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-sky-600 hover:bg-sky-500 text-white'
+                          }`}
+                        >
+                          {copySuccess ? (
+                            <>
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span>コピーしました！</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-4 h-4" />
+                              <span>コードをコピー</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          onClick={handleDownloadBackupFile}
+                          className="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 dark:bg-neutral-700 dark:hover:bg-neutral-600 text-gray-800 dark:text-gray-200 text-xs font-bold transition-all flex items-center gap-1.5"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span>テキストファイル保存</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Section 2: Save Code Import */}
+                <div className="p-5 rounded-2xl border border-gray-200 dark:border-neutral-800 bg-gray-50/70 dark:bg-neutral-800/50 space-y-4">
+                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                    <FileText className="w-5 h-5" />
+                    <h4>セーブコードの入力・復元 (データの引継ぎ)</h4>
+                  </div>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    発行された「セーブコード」をここに貼り付けて復元ボタンを押すと、すべてのアプリや設定をこの端末に引き継ぎます。
+                  </p>
+
+                  <div className="space-y-3">
+                    <textarea
+                      rows={3}
+                      placeholder="ここにセーブコード (SWITCH-...) を貼り付けてください"
+                      value={inputSaveCode}
+                      onChange={(e) => {
+                        setInputSaveCode(e.target.value);
+                        setRestoreMessage(null);
+                      }}
+                      className="w-full p-3 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-gray-900 dark:text-white text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+
+                    {restoreMessage && (
+                      <div
+                        className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
+                          restoreMessage.isError
+                            ? 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900'
+                            : 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900'
+                        }`}
+                      >
+                        {restoreMessage.isError ? (
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{restoreMessage.text}</span>
+                      </div>
+                    )}
+
+                    <button
+                      onClick={handleRestoreSaveCode}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                    >
+                      <Upload className="w-4 h-4" />
+                      <span>コードから復元する</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Section 3: Reset Data */}
                 <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 space-y-3">
                   <h4 className="font-bold text-sm text-rose-800 dark:text-rose-400">初期状態に戻す (Reset Data)</h4>
                   <p className="text-xs text-rose-600 dark:text-rose-300">
