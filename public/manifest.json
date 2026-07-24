@@ -1,5 +1,5 @@
 {
-  "short_name": "Switch Launcher",
+  "short_name": "Switch",
   "name": "Switch Launcher - Web App Emulator",
   "description": "Nintendo Switch-style launcher for web apps and bookmark games",
   "icons": [
@@ -13,13 +13,25 @@
       "src": "/icon-192.png",
       "type": "image/png",
       "sizes": "192x192",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/maskable-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     },
     {
       "src": "/apple-touch-icon.png",
@@ -36,3 +48,4 @@
   "orientation": "any",
   "categories": ["utilities", "games", "entertainment"]
 }
+

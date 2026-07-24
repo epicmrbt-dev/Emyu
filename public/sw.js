@@ -1,13 +1,17 @@
-const CACHE_NAME = 'switch-launcher-v1';
+const CACHE_NAME = 'switch-launcher-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
   '/favicon.svg',
   '/favicon.png',
+  '/app-icon.svg',
   '/apple-touch-icon.png',
+  '/apple-touch-icon-152.png',
   '/icon-192.png',
   '/icon-512.png',
+  '/maskable-192.png',
+  '/maskable-512.png',
 ];
 
 // Install Event

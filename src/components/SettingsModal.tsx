@@ -3,7 +3,7 @@ import { WebApp, AppSettings, ThemeMode } from '../types';
 import { sound } from '../utils/sound';
 import { normalizeUrl } from '../utils/url';
 import { generateSaveCode, restoreFromSaveCode } from '../utils/storage';
-import { X, Plus, Trash2, Edit3, Image, Volume2, VolumeX, Sun, Moon, Palette, Check, RefreshCw, Upload, Download, Globe, Key, Copy, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import { X, Plus, Trash2, Edit3, Image, Volume2, VolumeX, Sun, Moon, Palette, Check, RefreshCw, Upload, Download, Globe, Key, Copy, CheckCircle2, AlertCircle, FileText, Smartphone } from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -755,6 +755,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {activeTab === 'data' && (
               <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
                 <h3 className="text-base font-bold text-gray-900 dark:text-white">セーブデータ管理・引継ぎ</h3>
+
+                {/* Section 0: PWA Home Screen Icon Guide */}
+                <div className="p-5 rounded-2xl border border-sky-200 dark:border-sky-900/50 bg-sky-50/60 dark:bg-sky-950/20 space-y-3">
+                  <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-sm">
+                    <Smartphone className="w-5 h-5 shrink-0" />
+                    <h4>ホーム画面に追加（Switchアイコンの適用）</h4>
+                  </div>
+                  <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+                    スマホやPCのホーム画面に追加すると、Nintendo Switchロゴアイコン付きでアプリのように起動できます！
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 text-xs space-y-1">
+                      <span className="font-bold text-sky-600 dark:text-sky-400 block">📱 iPhone (iOS / Safari)</span>
+                      <ol className="list-decimal list-inside text-gray-600 dark:text-gray-300 text-[11px] space-y-0.5">
+                        <li>画面下の <span className="font-bold">「共有ボタン (□↑)」</span> をタップ</li>
+                        <li>メニューから <span className="font-bold">「ホーム画面に追加」</span> を選択</li>
+                        <li>Joy-Conアイコン付きでホーム画面に登録されます</li>
+                      </ol>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-gray-200 dark:border-neutral-700 text-xs space-y-1">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 block">🤖 Android (Chrome)</span>
+                      <ol className="list-decimal list-inside text-gray-600 dark:text-gray-300 text-[11px] space-y-0.5">
+                        <li>右上メニュー <span className="font-bold">「⋮」</span> をタップ</li>
+                        <li><span className="font-bold">「アプリをインストール」</span> または <span className="font-bold">「ホーム画面に追加」</span> をタップ</li>
+                        <li>高画質アイコン付きでインストールされます</li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
 
                 {/* Section 1: Save Code Export */}
                 <div className="p-5 rounded-2xl border border-gray-200 dark:border-neutral-800 bg-gray-50/70 dark:bg-neutral-800/50 space-y-4">
