@@ -66,7 +66,7 @@ export default function App() {
   const [isStoreOpen, setIsStoreOpen] = useState<boolean>(false);
   const [isNewsOpen, setIsNewsOpen] = useState<boolean>(false);
   const [isControllersOpen, setIsControllersOpen] = useState<boolean>(false);
-  const [isSleepOpen, setIsSleepOpen] = useState<boolean>(false);
+  const [isSleepOpen, setIsSleepOpen] = useState<boolean>(true);
   const [isAllSoftwareOpen, setIsAllSoftwareOpen] = useState<boolean>(false);
 
   // Sync settings with Sound synthesizer
