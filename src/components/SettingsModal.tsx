@@ -96,6 +96,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
+  const handleWallpaperFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          sound.playSelect();
+          onUpdateSettings({
+            ...settings,
+            customWallpaperUrl: event.target.result as string,
+            wallpaperOpacity: settings.wallpaperOpacity ?? 0.85,
+            wallpaperBlur: settings.wallpaperBlur ?? 0,
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveWallpaper = () => {
+    sound.playClick();
+    onUpdateSettings({
+      ...settings,
+      customWallpaperUrl: undefined,
+    });
+  };
+
+  const WALLPAPER_PRESETS = [
+    { id: 'zelda', name: 'ゼルダ風 (Zelda)', url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80' },
+    { id: 'cyber', name: 'ネオン街 (Cyber)', url: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1600&q=80' },
+    { id: 'mario', name: 'マリオレッド (Mario)', url: 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?auto=format&fit=crop&w=1600&q=80' },
+    { id: 'aurora', name: 'オーロラ (Aurora)', url: 'https://images.unsplash.com/photo-1531306728370-e2ebd9d7bb99?auto=format&fit=crop&w=1600&q=80' },
+  ];
+
   const handleOpenAddForm = () => {
     sound.playSelect();
     setEditingApp(null);
@@ -478,7 +512,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* TAB 2: Theme Settings */}
             {activeTab === 'theme' && (
-              <div className="space-y-6">
+              <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1">
                 <h3 className="text-base font-bold text-gray-900 dark:text-white">テーマカラー設定 (Basic Theme)</h3>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -502,6 +536,139 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {settings.theme === t.id && <Check className="w-5 h-5 text-sky-400" />}
                     </button>
                   ))}
+                </div>
+
+                {/* Section: Custom Wallpaper Upload & Management */}
+                <div className="pt-5 border-t border-gray-200 dark:border-neutral-800 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Image className="w-5 h-5 text-sky-500" />
+                      <h4 className="text-sm font-bold text-gray-900 dark:text-white">カスタム壁紙のアップロード (Custom Wallpaper)</h4>
+                    </div>
+                    {settings.customWallpaperUrl && (
+                      <button
+                        onClick={handleRemoveWallpaper}
+                        className="text-xs font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>壁紙を解除</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Upload Box / Drag area */}
+                  <div className="p-4 rounded-2xl border-2 border-dashed border-gray-300 dark:border-neutral-700 bg-gray-50/50 dark:bg-neutral-800/50 flex flex-col items-center justify-center gap-3">
+                    {settings.customWallpaperUrl ? (
+                      <div className="w-full space-y-3">
+                        <div className="relative w-full h-32 rounded-xl overflow-hidden border border-gray-200 dark:border-neutral-700 shadow-md">
+                          <div
+                            className="absolute inset-0 bg-cover bg-center"
+                            style={{
+                              backgroundImage: `url(${settings.customWallpaperUrl})`,
+                              opacity: settings.wallpaperOpacity ?? 0.85,
+                              filter: settings.wallpaperBlur ? `blur(${settings.wallpaperBlur}px)` : 'none',
+                            }}
+                          />
+                          <div className="absolute inset-0 bg-black/20 flex items-center justify-center text-white text-xs font-extrabold shadow-sm">
+                            プレビュー (Current Wallpaper)
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-2">
+                        <Upload className="w-8 h-8 text-sky-500 mx-auto mb-1 animate-bounce" />
+                        <p className="text-xs font-bold text-gray-700 dark:text-gray-300">画像をアップロードして壁紙に設定</p>
+                        <p className="text-[10px] text-gray-500">JPG, PNG, WebP, GIF (推奨: 1920x1080以上)</p>
+                      </div>
+                    )}
+
+                    <label className="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold cursor-pointer shadow-md transition-all active:scale-95 flex items-center gap-2">
+                      <Upload className="w-4 h-4" />
+                      <span>{settings.customWallpaperUrl ? '別の画像をアップロード' : '画像ファイルを選択'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleWallpaperFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Preset Wallpapers */}
+                  <div>
+                    <span className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-2">おすすめプリセット壁紙</span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {WALLPAPER_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          onClick={() => {
+                            sound.playSelect();
+                            onUpdateSettings({
+                              ...settings,
+                              customWallpaperUrl: preset.url,
+                              wallpaperOpacity: settings.wallpaperOpacity ?? 0.85,
+                              wallpaperBlur: settings.wallpaperBlur ?? 0,
+                            });
+                          }}
+                          className={`relative h-16 rounded-xl overflow-hidden border-2 transition-all ${
+                            settings.customWallpaperUrl === preset.url
+                              ? 'border-sky-500 ring-2 ring-sky-400/50 scale-102'
+                              : 'border-gray-200 dark:border-neutral-700 hover:opacity-90'
+                          }`}
+                        >
+                          <img src={preset.url} alt={preset.name} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center p-1 text-center">
+                            <span className="text-[10px] font-extrabold text-white">{preset.name}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Controls for Wallpaper Opacity & Blur */}
+                  {settings.customWallpaperUrl && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-gray-100 dark:bg-neutral-800/70 border border-gray-200 dark:border-neutral-700">
+                      <div>
+                        <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                          壁紙の不透明度 ({Math.round((settings.wallpaperOpacity ?? 0.85) * 100)}%)
+                        </label>
+                        <input
+                          type="range"
+                          min="0.1"
+                          max="1.0"
+                          step="0.05"
+                          value={settings.wallpaperOpacity ?? 0.85}
+                          onChange={(e) => {
+                            onUpdateSettings({
+                              ...settings,
+                              wallpaperOpacity: parseFloat(e.target.value),
+                            });
+                          }}
+                          className="w-full accent-sky-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                          ぼかし効果 ({settings.wallpaperBlur ?? 0}px)
+                        </label>
+                        <input
+                          type="range"
+                          min="0"
+                          max="20"
+                          step="1"
+                          value={settings.wallpaperBlur ?? 0}
+                          onChange={(e) => {
+                            onUpdateSettings({
+                              ...settings,
+                              wallpaperBlur: parseInt(e.target.value, 10),
+                            });
+                          }}
+                          className="w-full accent-sky-500"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-4 border-t border-gray-200 dark:border-neutral-800">

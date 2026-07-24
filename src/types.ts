@@ -53,6 +53,9 @@ export interface AppSettings {
   timeFormat: '12h' | '24h';
   showConsoleFrame?: boolean;
   joyConColor?: JoyConColorScheme;
+  customWallpaperUrl?: string;
+  wallpaperOpacity?: number;
+  wallpaperBlur?: number;
 }
 
 export interface NewsArticle {

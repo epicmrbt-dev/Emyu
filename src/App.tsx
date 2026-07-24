@@ -249,6 +249,23 @@ export default function App() {
       onPressMinus={() => setIsControllersOpen(true)}
     >
       <div className="min-h-screen w-full bg-[#ebf0f2] dark:bg-[#222222] text-gray-900 dark:text-neutral-100 flex flex-col justify-between font-sans transition-colors duration-200 overflow-hidden relative">
+        {/* Custom Uploaded Wallpaper Background Layer */}
+        {settings.customWallpaperUrl && (
+          <div
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none transition-all duration-300 z-0"
+            style={{
+              backgroundImage: `url(${settings.customWallpaperUrl})`,
+              opacity: settings.wallpaperOpacity ?? 0.85,
+              filter: settings.wallpaperBlur ? `blur(${settings.wallpaperBlur}px)` : 'none',
+            }}
+          />
+        )}
+
+        {/* Subtle contrast overlay when custom wallpaper is enabled */}
+        {settings.customWallpaperUrl && (
+          <div className="absolute inset-0 bg-black/10 dark:bg-black/20 pointer-events-none z-0" />
+        )}
+
         {/* Top Navigation Header Bar */}
         <Header
           profile={profile}
