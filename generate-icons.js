@@ -52,6 +52,21 @@ async function generateIcons() {
     .resize(64, 64)
     .toFile(path.join(publicDir, 'favicon.png'));
 
+  // favicon-32x32.png
+  await sharp(faviconBuffer)
+    .resize(32, 32)
+    .toFile(path.join(publicDir, 'favicon-32x32.png'));
+
+  // favicon-16x16.png
+  await sharp(faviconBuffer)
+    .resize(16, 16)
+    .toFile(path.join(publicDir, 'favicon-16x16.png'));
+
+  // favicon.ico
+  await sharp(faviconBuffer)
+    .resize(32, 32)
+    .toFile(path.join(publicDir, 'favicon.ico'));
+
   // apple-touch-icon.png (180x180 solid background for iOS)
   await sharp(appIconBuffer)
     .resize(180, 180)

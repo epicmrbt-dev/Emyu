@@ -1,10 +1,13 @@
-const CACHE_NAME = 'switch-launcher-v2';
+const CACHE_NAME = 'switch-launcher-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/favicon.ico',
   '/favicon.svg',
   '/favicon.png',
+  '/favicon-32x32.png',
+  '/favicon-16x16.png',
   '/app-icon.svg',
   '/apple-touch-icon.png',
   '/apple-touch-icon-152.png',
