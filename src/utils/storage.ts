@@ -145,7 +145,15 @@ export const getStoredApps = (): WebApp[] => {
     const data = localStorage.getItem(STORAGE_KEYS.APPS);
     if (!data) return [];
     const apps: WebApp[] = JSON.parse(data);
-    const validApps = apps.filter((a) => a && a.id && a.title && a.url && a.url.trim().length > 0);
+    const validApps = apps.filter(
+      (a) =>
+        a &&
+        a.id &&
+        a.title &&
+        ((a.url && a.url.trim().length > 0) ||
+          (a.htmlCode && a.htmlCode.trim().length > 0) ||
+          a.type === 'html')
+    );
     const defaultIds = [
       'app-google',
       'app-wikipedia',

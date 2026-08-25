@@ -3,7 +3,32 @@ import { WebApp, AppSettings, ThemeMode } from '../types';
 import { sound } from '../utils/sound';
 import { normalizeUrl } from '../utils/url';
 import { generateSaveCode, restoreFromSaveCode } from '../utils/storage';
-import { X, Plus, Trash2, Edit3, Image, Volume2, VolumeX, Sun, Moon, Palette, Check, RefreshCw, Upload, Download, Globe, Key, Copy, CheckCircle2, AlertCircle, FileText, Smartphone } from 'lucide-react';
+import {
+  X,
+  Plus,
+  Trash2,
+  Edit3,
+  Image,
+  Volume2,
+  VolumeX,
+  Sun,
+  Moon,
+  Palette,
+  Check,
+  RefreshCw,
+  Upload,
+  Download,
+  Globe,
+  Key,
+  Copy,
+  CheckCircle2,
+  AlertCircle,
+  FileText,
+  Smartphone,
+  Code,
+  Sparkles,
+  Play,
+} from 'lucide-react';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -16,6 +41,226 @@ interface SettingsModalProps {
   onUpdateSettings: (settings: AppSettings) => void;
   onResetData: () => void;
 }
+
+const HTML_PRESETS = [
+  {
+    name: '🕹️ レトロテニス (Pong Game)',
+    desc: 'マウスやタッチでパドルを操作する2人用・対CPUテニスゲーム',
+    category: 'Game',
+    code: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; background: #0f172a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+  canvas { background: #000; border: 3px solid #38bdf8; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+  .score { font-size: 24px; font-weight: bold; margin-bottom: 8px; color: #38bdf8; }
+  .hint { margin-top: 8px; font-size: 12px; color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="score" id="score">PLAYER: 0 | CPU: 0</div>
+  <canvas id="game" width="600" height="380"></canvas>
+  <div class="hint">マウスまたはタッチ操作でパドルを上下に動かせます</div>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    let pY = 150, cY = 150, pScore = 0, cScore = 0;
+    let bX = 300, bY = 190, bVx = 4, bVy = 3;
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      pY = e.clientY - rect.top - 40;
+    });
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      pY = e.touches[0].clientY - rect.top - 40;
+    });
+    function loop() {
+      bX += bVx; bY += bVy;
+      if (bY <= 0 || bY >= 370) bVy = -bVy;
+      if (cY + 40 < bY) cY += 3; else cY -= 3;
+      if (bX <= 25 && bY >= pY && bY <= pY + 80) { bVx = Math.abs(bVx) + 0.2; bVy += (Math.random() - 0.5); }
+      if (bX >= 575 && bY >= cY && bY <= cY + 80) { bVx = -Math.abs(bVx) - 0.2; }
+      if (bX < 0) { cScore++; reset(); }
+      if (bX > 600) { pScore++; reset(); }
+      ctx.fillStyle = '#050510'; ctx.fillRect(0,0,600,380);
+      ctx.strokeStyle = '#334155'; ctx.setLineDash([6,6]); ctx.strokeRect(300,0,1,380); ctx.setLineDash([]);
+      ctx.fillStyle = '#00d2be'; ctx.fillRect(15, pY, 12, 80);
+      ctx.fillStyle = '#ff4554'; ctx.fillRect(573, cY, 12, 80);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bX, bY, 7, 0, Math.PI*2); ctx.fill();
+      document.getElementById('score').innerText = \`PLAYER: \${pScore} | CPU: \${cScore}\`;
+      requestAnimationFrame(loop);
+    }
+    function reset() { bX = 300; bY = 190; bVx = (Math.random() > 0.5 ? 4 : -4); bVy = (Math.random()*4 - 2); }
+    loop();
+  </script>
+</body>
+</html>`,
+  },
+  {
+    name: '🧱 ブロック崩し (Breakout Game)',
+    desc: 'カラーブロックをボールで破壊する定番アーケードゲーム',
+    category: 'Game',
+    code: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; background: #111827; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; overflow: hidden; }
+  canvas { background: #000; border: 2px solid #a855f7; border-radius: 12px; }
+  .hud { font-size: 16px; font-weight: bold; margin-bottom: 8px; color: #c084fc; }
+</style>
+</head>
+<body>
+  <div class="hud" id="hud">SCORE: 0 | LIVES: 3</div>
+  <canvas id="c" width="480" height="320"></canvas>
+  <script>
+    const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+    let x = 240, y = 280, dx = 3, dy = -3, pX = 200, score = 0, lives = 3;
+    const bRows = 4, bCols = 7, bW = 55, bH = 15, bPad = 8, bTop = 30, bLeft = 25;
+    const bricks = [];
+    for(let c=0; c<bCols; c++) { bricks[c] = []; for(let r=0; r<bRows; r++) bricks[c][r] = { x:0, y:0, status: 1 }; }
+    canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); pX = e.clientX - r.left - 40; });
+    canvas.addEventListener('touchmove', e => { e.preventDefault(); const r = canvas.getBoundingClientRect(); pX = e.touches[0].clientX - r.left - 40; });
+    function draw() {
+      ctx.clearRect(0, 0, 480, 320);
+      for(let c=0; c<bCols; c++) {
+        for(let r=0; r<bRows; r++) {
+          if(bricks[c][r].status === 1) {
+            let bx = c*(bW+bPad)+bLeft, by = r*(bH+bPad)+bTop;
+            bricks[c][r].x = bx; bricks[c][r].y = by;
+            ctx.fillStyle = ['#ec4899','#8b5cf6','#3b82f6','#10b981'][r];
+            ctx.fillRect(bx, by, bW, bH);
+            if(x > bx && x < bx+bW && y > by && y < by+bH) { dy = -dy; bricks[c][r].status = 0; score += 10; }
+          }
+        }
+      }
+      ctx.fillStyle = '#06b6d4'; ctx.fillRect(pX, 305, 80, 10);
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI*2); ctx.fillStyle = '#fff'; ctx.fill();
+      if(x + dx > 474 || x + dx < 6) dx = -dx;
+      if(y + dy < 6) dy = -dy;
+      else if(y + dy > 300) {
+        if(x > pX && x < pX + 80) dy = -dy;
+        else if(y > 320) {
+          lives--;
+          if(!lives) { alert('GAME OVER! Score: ' + score); document.location.reload(); }
+          else { x = 240; y = 280; dx = 3; dy = -3; }
+        }
+      }
+      x += dx; y += dy;
+      document.getElementById('hud').innerText = \`SCORE: \${score} | LIVES: \${lives}\`;
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>`,
+  },
+  {
+    name: '🌟 クリッカーゲーム (Star Clicker)',
+    desc: 'タップしてスターを集めて自動クリッカーを購入するゲーム',
+    category: 'Game',
+    code: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; user-select: none; }
+  .star-btn { font-size: 80px; background: none; border: none; cursor: pointer; transform: scale(1); transition: transform 0.1s; filter: drop-shadow(0 0 20px #facc15); }
+  .star-btn:active { transform: scale(0.85); }
+  .count { font-size: 48px; font-weight: 900; color: #facc15; margin: 16px 0; }
+  .cps { font-size: 14px; color: #a5b4fc; }
+  .shop { display: flex; gap: 8px; margin-top: 20px; }
+  .buy-btn { background: #4f46e5; color: white; border: none; padding: 10px 20px; border-radius: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .buy-btn:hover { background: #4338ca; }
+</style>
+</head>
+<body>
+  <div class="count" id="count">0 ⭐</div>
+  <button class="star-btn" id="star" onclick="clickStar()">🌟</button>
+  <div class="cps" id="cps">自動増加: 0 / 秒</div>
+  <div class="shop">
+    <button class="buy-btn" id="b1" onclick="buyAuto()">自動収集機を購入 (Cost: 15)</button>
+  </div>
+  <script>
+    let stars = 0, autoRate = 0, autoCost = 15;
+    function clickStar() {
+      stars++;
+      update();
+    }
+    function buyAuto() {
+      if(stars >= autoCost) {
+        stars -= autoCost;
+        autoRate += 1;
+        autoCost = Math.round(autoCost * 1.5);
+        update();
+      }
+    }
+    function update() {
+      document.getElementById('count').innerText = \`\${stars} ⭐\`;
+      document.getElementById('cps').innerText = \`自動増加: \${autoRate} / 秒\`;
+      document.getElementById('b1').innerText = \`自動収集機を購入 (Cost: \${autoCost})\`;
+    }
+    setInterval(() => {
+      stars += autoRate;
+      update();
+    }, 1000);
+  </script>
+</body>
+</html>`,
+  },
+  {
+    name: '📄 HTML5 ミニマルテンプレート',
+    desc: '自由なHTML/CSS/JavaScriptコードを記述できる初期テンプレート',
+    category: 'Tool',
+    code: `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My HTML App</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: sans-serif;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    h1 { color: #38bdf8; margin-bottom: 8px; }
+    p { color: #94a3b8; font-size: 14px; }
+    button {
+      padding: 12px 24px;
+      background: #0ea5e9;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+    button:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+  <h1>🎮 HTML5 Web App</h1>
+  <p>Nintendo Switch エミュレータで直接実行中！</p>
+  <button onclick="alert('Hello from Switch Emulator!')">クリックしてテスト</button>
+</body>
+</html>`,
+  },
+];
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
@@ -33,8 +278,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isAddMode, setIsAddMode] = useState<boolean>(false);
 
   // Form states for Add/Edit
+  const [inputMode, setInputMode] = useState<'url' | 'html'>('url');
   const [formTitle, setFormTitle] = useState<string>('');
   const [formUrl, setFormUrl] = useState<string>('');
+  const [formHtmlCode, setFormHtmlCode] = useState<string>('');
   const [formIconUrl, setFormIconUrl] = useState<string>('');
   const [formCategory, setFormCategory] = useState<string>('Game');
   const [formPublisher, setFormPublisher] = useState<string>('');
@@ -130,13 +377,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { id: 'aurora', name: 'オーロラ (Aurora)', url: 'https://images.unsplash.com/photo-1531306728370-e2ebd9d7bb99?auto=format&fit=crop&w=1600&q=80' },
   ];
 
-  const handleOpenAddForm = () => {
+  const handleOpenAddForm = (initialMode: 'url' | 'html' = 'url') => {
     sound.playSelect();
     setEditingApp(null);
+    setInputMode(initialMode);
     setFormTitle('');
     setFormUrl('https://');
+    setFormHtmlCode(initialMode === 'html' ? HTML_PRESETS[0].code : '');
     setFormIconUrl('');
-    setFormCategory('Game');
+    setFormCategory(initialMode === 'html' ? 'Game' : 'Web App');
     setFormPublisher('');
     setIsAddMode(true);
   };
@@ -144,8 +393,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleOpenEditForm = (app: WebApp) => {
     sound.playSelect();
     setEditingApp(app);
+    setInputMode(app.type === 'html' || Boolean(app.htmlCode) ? 'html' : 'url');
     setFormTitle(app.title);
-    setFormUrl(app.url);
+    setFormUrl(app.url || 'https://');
+    setFormHtmlCode(app.htmlCode || '');
     setFormIconUrl(app.iconUrl);
     setFormCategory(app.category || 'Game');
     setFormPublisher(app.publisher || '');
@@ -168,18 +419,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   // Generate fallback SVG icon
   const handleGenerateFallbackIcon = () => {
-    const title = formTitle || 'WEB APP';
+    const title = formTitle || (inputMode === 'html' ? 'HTML5 APP' : 'WEB APP');
+    const isHtml = inputMode === 'html';
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
       <defs>
         <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#3b82f6" />
-          <stop offset="100%" stop-color="#1d4ed8" />
+          <stop offset="0%" stop-color="${isHtml ? '#10b981' : '#3b82f6'}" />
+          <stop offset="100%" stop-color="${isHtml ? '#047857' : '#1d4ed8'}" />
         </linearGradient>
       </defs>
       <rect width="400" height="400" fill="url(#grad)" rx="24"/>
       <circle cx="200" cy="180" r="100" fill="#ffffff" fill-opacity="0.15" />
       <text x="200" y="210" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="72">
-        ${title.charAt(0).toUpperCase()}
+        ${isHtml ? 'HTML' : title.charAt(0).toUpperCase()}
       </text>
       <text x="200" y="330" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="28">
         ${title.substring(0, 14).toUpperCase()}
@@ -190,16 +442,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleSaveForm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formTitle.trim() || !formUrl.trim()) return;
+    if (!formTitle.trim()) return;
+
+    if (inputMode === 'url' && !formUrl.trim()) return;
+    if (inputMode === 'html' && !formHtmlCode.trim()) return;
 
     sound.playSelect();
 
-    const normalizedUrl = normalizeUrl(formUrl);
+    const normalizedUrl = inputMode === 'url' ? normalizeUrl(formUrl) : 'html://inline';
 
-    const finalIcon = formIconUrl.trim() || `data:image/svg+xml;utf8,${encodeURIComponent(`
+    const isHtml = inputMode === 'html';
+    const finalIcon =
+      formIconUrl.trim() ||
+      `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
-        <rect width="400" height="400" fill="#3b82f6" rx="24"/>
-        <text x="200" y="220" text-anchor="middle" fill="#ffffff" font-size="72" font-weight="bold">${formTitle.charAt(0).toUpperCase()}</text>
+        <rect width="400" height="400" fill="${isHtml ? '#10b981' : '#3b82f6'}" rx="24"/>
+        <text x="200" y="220" text-anchor="middle" fill="#ffffff" font-size="${isHtml ? '56' : '72'}" font-weight="bold">${
+        isHtml ? 'HTML5' : formTitle.charAt(0).toUpperCase()
+      }</text>
       </svg>
     `)}`;
 
@@ -208,7 +468,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onUpdateApp({
         ...editingApp,
         title: formTitle,
+        type: inputMode,
         url: normalizedUrl,
+        htmlCode: inputMode === 'html' ? formHtmlCode : undefined,
         iconUrl: finalIcon,
         category: formCategory,
         publisher: formPublisher,
@@ -218,7 +480,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const newApp: WebApp = {
         id: `app-${Date.now()}`,
         title: formTitle,
+        type: inputMode,
         url: normalizedUrl,
+        htmlCode: inputMode === 'html' ? formHtmlCode : undefined,
         iconUrl: finalIcon,
         category: formCategory,
         publisher: formPublisher,
@@ -244,7 +508,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">本体設定 (Settings)</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">URLの追加・削除、テーマ、機能の設定</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">URL・HTMLコードの追加、テーマ、機能の設定</p>
             </div>
           </div>
           <button
@@ -261,7 +525,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Modal Main Body */}
         <div className="flex flex-1 overflow-hidden">
           {/* Sidebar Tabs */}
-          <div className="w-48 sm:w-56 border-r border-gray-200 dark:border-neutral-800 p-4 space-y-2 bg-gray-50/50 dark:bg-neutral-900/50">
+          <div className="w-48 sm:w-56 border-r border-gray-200 dark:border-neutral-800 p-4 space-y-2 bg-gray-50/50 dark:bg-neutral-900/50 shrink-0">
             <button
               onClick={() => {
                 sound.playClick();
@@ -275,7 +539,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }`}
             >
               <Globe className="w-4 h-4" />
-              <span>URL・アプリ管理</span>
+              <span>URL・HTMLアプリ管理</span>
             </button>
 
             <button
@@ -320,66 +584,110 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }`}
             >
               <RefreshCw className="w-4 h-4" />
-              <span>データ管理・リセット</span>
+              <span>データ管理・引継ぎ</span>
             </button>
           </div>
 
           {/* Right Content Area */}
           <div className="flex-1 p-6 overflow-y-auto">
-            {/* TAB 1: URL Management */}
+            {/* TAB 1: URL & HTML App Management */}
             {activeTab === 'urls' && (
               <div>
                 {!isAddMode ? (
                   <div>
-                    <div className="flex items-center justify-between mb-6">
-                      <h3 className="text-base font-bold text-gray-900 dark:text-white">登録済みURL一覧 ({apps.length})</h3>
-                      <button
-                        onClick={handleOpenAddForm}
-                        className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>新規URLを追加</span>
-                      </button>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                      <div>
+                        <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                          登録済みソフト一覧 ({apps.length})
+                        </h3>
+                        <p className="text-xs text-gray-500">Web URL または HTMLコードから直接起動できます</p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleOpenAddForm('url')}
+                          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>URL追加</span>
+                        </button>
+                        <button
+                          onClick={() => handleOpenAddForm('html')}
+                          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all"
+                        >
+                          <Code className="w-4 h-4" />
+                          <span>HTMLコード追加</span>
+                        </button>
+                      </div>
                     </div>
 
                     <div className="space-y-3">
-                      {apps.map((app) => (
-                        <div
-                          key={app.id}
-                          className="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-800/50 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
-                        >
-                          <div className="flex items-center gap-3.5 overflow-hidden">
-                            <img src={app.iconUrl} alt={app.title} className="w-12 h-12 rounded-xl object-cover border border-gray-300 dark:border-neutral-700" />
-                            <div className="truncate">
-                              <div className="font-bold text-sm text-gray-900 dark:text-white truncate">{app.title}</div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">{app.url}</div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 flex-shrink-0">
-                            <button
-                              onClick={() => handleOpenEditForm(app)}
-                              className="p-2 rounded-xl bg-gray-200 dark:bg-neutral-700 text-gray-700 dark:text-gray-200 hover:bg-sky-500 hover:text-white transition-colors"
-                              title="編集"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-
-                            <button
-                              onClick={() => {
-                                if (confirm(`「${app.title}」を削除してもよろしいですか？`)) {
-                                  sound.playBack();
-                                  onDeleteApp(app.id);
-                                }
-                              }}
-                              className="p-2 rounded-xl bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition-colors"
-                              title="URLを削除"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                      {apps.length === 0 ? (
+                        <div className="text-center py-12 text-gray-400 border-2 border-dashed border-gray-200 dark:border-neutral-800 rounded-2xl">
+                          <p className="font-bold text-sm">登録されているソフトはありません</p>
+                          <p className="text-xs mt-1">上のボタンからURLやHTMLコードを追加してください</p>
                         </div>
-                      ))}
+                      ) : (
+                        apps.map((app) => {
+                          const isHtml = app.type === 'html' || Boolean(app.htmlCode);
+                          return (
+                            <div
+                              key={app.id}
+                              className="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 dark:border-neutral-800 bg-gray-50 dark:bg-neutral-800/50 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+                            >
+                              <div className="flex items-center gap-3.5 overflow-hidden">
+                                <img
+                                  src={app.iconUrl}
+                                  alt={app.title}
+                                  className="w-12 h-12 rounded-xl object-cover border border-gray-300 dark:border-neutral-700 shrink-0"
+                                />
+                                <div className="truncate min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-sm text-gray-900 dark:text-white truncate">
+                                      {app.title}
+                                    </span>
+                                    {isHtml ? (
+                                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shrink-0">
+                                        HTML5
+                                      </span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800 shrink-0">
+                                        URL
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
+                                    {isHtml ? 'エミュレータ直接実行 (HTML/CSS/JS)' : app.url}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+                                <button
+                                  onClick={() => handleOpenEditForm(app)}
+                                  className="p-2 rounded-xl bg-gray-200 dark:bg-neutral-700 text-gray-700 dark:text-gray-200 hover:bg-sky-500 hover:text-white transition-colors"
+                                  title="編集"
+                                >
+                                  <Edit3 className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  onClick={() => {
+                                    if (confirm(`「${app.title}」を削除してもよろしいですか？`)) {
+                                      sound.playBack();
+                                      onDeleteApp(app.id);
+                                    }
+                                  }}
+                                  className="p-2 rounded-xl bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white transition-colors"
+                                  title="削除"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -387,7 +695,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <form onSubmit={handleSaveForm} className="space-y-4">
                     <div className="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-neutral-800">
                       <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                        {editingApp ? 'URLアプリの編集' : '新しいWeb URLの追加'}
+                        {editingApp
+                          ? `${editingApp.title} の編集`
+                          : inputMode === 'html'
+                          ? '新規 HTML5 アプリの追加 (エミュレータ直接実行)'
+                          : '新規 Web URL の追加'}
                       </h3>
                       <button
                         type="button"
@@ -395,6 +707,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         className="text-xs text-gray-500 hover:text-gray-900 dark:hover:text-white"
                       >
                         キャンセル
+                      </button>
+                    </div>
+
+                    {/* Mode Selector Tabs */}
+                    <div className="flex rounded-2xl bg-gray-100 dark:bg-neutral-800 p-1 border border-gray-200 dark:border-neutral-700">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          setInputMode('url');
+                        }}
+                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                          inputMode === 'url'
+                            ? 'bg-white dark:bg-neutral-900 text-sky-600 dark:text-sky-400 shadow-sm'
+                            : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+                        }`}
+                      >
+                        <Globe className="w-4 h-4" />
+                        <span>Web URL 方式</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          setInputMode('html');
+                          if (!formHtmlCode) {
+                            setFormHtmlCode(HTML_PRESETS[0].code);
+                          }
+                        }}
+                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                          inputMode === 'html'
+                            ? 'bg-white dark:bg-neutral-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                            : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+                        }`}
+                      >
+                        <Code className="w-4 h-4" />
+                        <span>HTMLコード貼り付け方式 (直接実行)</span>
                       </button>
                     </div>
 
@@ -407,24 +756,70 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         required
                         value={formTitle}
                         onChange={(e) => setFormTitle(e.target.value)}
-                        placeholder="例: 2048 Game, Google, My Web App"
+                        placeholder={inputMode === 'html' ? '例: マイ HTML5 ゲーム' : '例: 2048 Game, Google'}
                         className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-sky-500 outline-none"
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
-                        Web URL *
-                      </label>
-                      <input
-                        type="url"
-                        required
-                        value={formUrl}
-                        onChange={(e) => setFormUrl(e.target.value)}
-                        placeholder="https://example.com"
-                        className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-gray-900 dark:text-white text-sm font-mono focus:ring-2 focus:ring-sky-500 outline-none"
-                      />
-                    </div>
+                    {inputMode === 'url' ? (
+                      <div>
+                        <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
+                          Web URL *
+                        </label>
+                        <input
+                          type="url"
+                          required
+                          value={formUrl}
+                          onChange={(e) => setFormUrl(e.target.value)}
+                          placeholder="https://example.com"
+                          className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-gray-900 dark:text-white text-sm font-mono focus:ring-2 focus:ring-sky-500 outline-none"
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">
+                            HTML / CSS / JavaScript コード *
+                          </label>
+                          <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
+                            ⚡ エミュレータ画面内で直接起動します
+                          </span>
+                        </div>
+
+                        {/* Preset Buttons */}
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400">
+                            サンプルコードを挿入:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {HTML_PRESETS.map((preset, pIdx) => (
+                              <button
+                                key={pIdx}
+                                type="button"
+                                onClick={() => {
+                                  sound.playClick();
+                                  setFormHtmlCode(preset.code);
+                                  if (!formTitle) setFormTitle(preset.name.replace(/^[^\s]+\s/, ''));
+                                  setFormCategory(preset.category);
+                                }}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-colors"
+                              >
+                                {preset.name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <textarea
+                          required
+                          rows={10}
+                          value={formHtmlCode}
+                          onChange={(e) => setFormHtmlCode(e.target.value)}
+                          placeholder="<!DOCTYPE html><html><head><style>...</style></head><body><h1>Hello World</h1><script>...</script></body></html>"
+                          className="w-full p-3.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-neutral-900 text-emerald-400 text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none leading-relaxed"
+                        />
+                      </div>
+                    )}
 
                     {/* Icon Selection */}
                     <div>
@@ -484,7 +879,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           type="text"
                           value={formPublisher}
                           onChange={(e) => setFormPublisher(e.target.value)}
-                          placeholder="例: Web Dev"
+                          placeholder={inputMode === 'html' ? '例: Local HTML Dev' : '例: Web Dev'}
                           className="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-gray-900 dark:text-white text-xs outline-none"
                         />
                       </div>
@@ -500,7 +895,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </button>
                       <button
                         type="submit"
-                        className="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all"
+                        className={`px-6 py-2.5 rounded-xl text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all ${
+                          inputMode === 'html'
+                            ? 'bg-emerald-600 hover:bg-emerald-500'
+                            : 'bg-sky-500 hover:bg-sky-400'
+                        }`}
                       >
                         保存する
                       </button>
@@ -892,29 +1291,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={handleRestoreSaveCode}
                       className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
                     >
-                      <Upload className="w-4 h-4" />
-                      <span>コードから復元する</span>
+                      <RefreshCw className="w-4 h-4" />
+                      <span>セーブデータを復元する</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Section 3: Reset Data */}
-                <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 space-y-3">
-                  <h4 className="font-bold text-sm text-rose-800 dark:text-rose-400">初期状態に戻す (Reset Data)</h4>
-                  <p className="text-xs text-rose-600 dark:text-rose-300">
-                    追加したすべてのURLアプリ、アルバム写真、設定を初期状態にリセットします。
+                <div className="p-5 rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/20 space-y-3">
+                  <h4 className="font-bold text-sm text-rose-600 dark:text-rose-400">本体の初期化 (All Data Reset)</h4>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    登録したすべてのURLアプリ、カスタム設定、アルバム写真、ユーザーデータを消去し、初期状態にリセットします。
                   </p>
                   <button
                     onClick={() => {
-                      if (confirm('すべてのデータ（登録URL、アルバム写真など）を初期化しますか？')) {
+                      if (confirm('本当にすべてのデータを初期化しますか？この操作は取り消せません。')) {
                         sound.playBack();
                         onResetData();
-                        onClose();
                       }
                     }}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-md"
+                    className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
                   >
-                    データをすべて初期化する
+                    <Trash2 className="w-4 h-4" />
+                    <span>データを完全に初期化する</span>
                   </button>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserProfile, AppSettings } from '../types';
 import { sound } from '../utils/sound';
-import { Wifi, Battery, BatteryCharging, Gamepad2, Moon, Sparkles } from 'lucide-react';
+import { Wifi, Battery, BatteryCharging, Gamepad2, Moon, Sliders, Sparkles } from 'lucide-react';
 
 interface HeaderProps {
   profile: UserProfile;
@@ -11,6 +11,7 @@ interface HeaderProps {
   onOpenSettings: () => void;
   onOpenControllers: () => void;
   onToggleConsoleFrame: () => void;
+  onOpenQuickSettings?: () => void;
   selectedAppTitle?: string;
 }
 
@@ -22,6 +23,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSettings,
   onOpenControllers,
   onToggleConsoleFrame,
+  onOpenQuickSettings,
   selectedAppTitle,
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
@@ -60,8 +62,8 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   return (
-    <header className="w-full flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-neutral-800 select-none transition-colors">
-      {/* Left: User Profile Icon */}
+    <header className="w-full flex items-center justify-between px-5 sm:px-8 py-3.5 border-b border-gray-200 dark:border-neutral-800 select-none transition-colors">
+      {/* Left: User Profile Icon with Online Glow & Friend Status */}
       <div className="flex items-center gap-3">
         <button
           id="user-profile-btn"
@@ -69,19 +71,19 @@ export const Header: React.FC<HeaderProps> = ({
             sound.playSelect();
             onOpenProfile();
           }}
-          className="group flex items-center gap-3 p-1.5 pr-4 rounded-full bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all duration-150 ring-2 ring-transparent focus:ring-sky-500 hover:scale-105 active:scale-95"
-          title="ユーザープロフィールとフレンド"
+          className="group flex items-center gap-3 p-1 pr-4 rounded-full bg-gray-100 dark:bg-neutral-800/80 hover:bg-gray-200 dark:hover:bg-neutral-700 transition-all duration-150 ring-2 ring-transparent hover:ring-[#00d2be] focus:ring-[#00d2be] hover:scale-105 active:scale-95 border border-gray-200 dark:border-neutral-700"
+          title="マイページ / プロフィール"
         >
           <div className="relative">
             <img
               src={profile.avatarUrl}
               alt={profile.name}
-              className="w-11 h-11 rounded-full object-cover border-2 border-white dark:border-neutral-900 shadow-sm"
+              className="w-10 h-10 rounded-full object-cover border-2 border-white dark:border-neutral-900 shadow-sm"
             />
             <span
-              className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-neutral-900 ${
+              className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-neutral-900 ${
                 profile.onlineStatus === 'online'
-                  ? 'bg-emerald-500'
+                  ? 'bg-emerald-500 ring-1 ring-emerald-400'
                   : profile.onlineStatus === 'busy'
                   ? 'bg-amber-500'
                   : 'bg-gray-400'
@@ -89,52 +91,56 @@ export const Header: React.FC<HeaderProps> = ({
             />
           </div>
           <div className="text-left hidden sm:block">
-            <div className="text-sm font-bold text-gray-900 dark:text-gray-100 group-hover:text-sky-600 dark:group-hover:text-sky-400">
+            <div className="text-xs font-bold text-gray-900 dark:text-gray-100 group-hover:text-sky-600 dark:group-hover:text-[#00d2be]">
               {profile.name}
             </div>
-            <div className="text-[11px] text-gray-500 dark:text-gray-400">Lv.{profile.level} • {profile.friendCode}</div>
+            <div className="text-[10px] text-gray-500 dark:text-gray-400 font-mono">
+              オンライン • {profile.friendCode}
+            </div>
           </div>
         </button>
 
         {/* Current Active Title indication */}
         {selectedAppTitle && (
-          <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-gray-300 dark:border-neutral-700 text-xs font-semibold text-gray-500 dark:text-gray-400">
-            <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
+          <div className="hidden xl:flex items-center gap-2 pl-4 border-l border-gray-300 dark:border-neutral-700 text-xs font-bold text-gray-500 dark:text-gray-400">
+            <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
             <span className="truncate max-w-[200px] text-gray-800 dark:text-gray-200">{selectedAppTitle}</span>
           </div>
         )}
       </div>
 
-      {/* Right: Controllers, Wi-Fi, Battery, Clock, Sleep Button */}
-      <div className="flex items-center gap-5">
-        {/* Joy-Con Controller Indicator & Frame Toggle */}
-        <button
-          onClick={() => {
-            sound.playSelect();
-            onOpenControllers();
-          }}
-          className="flex items-center gap-1.5 text-gray-700 dark:text-gray-200 bg-gray-100 hover:bg-gray-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 px-3 py-1 rounded-full text-xs font-bold transition-all active:scale-95 border border-gray-200 dark:border-neutral-700 shadow-sm"
-          title="コントローラー設定 & Joy-Conモード"
-        >
-          <Gamepad2 className="w-4 h-4 text-sky-500 animate-pulse" />
-          <span className="hidden sm:inline text-[11px]">Joy-Con L/R</span>
-        </button>
-
-        {/* Console Frame Mode Toggle */}
+      {/* Right: Mode Toggle, Quick Settings, Wi-Fi, Battery, Clock, Sleep */}
+      <div className="flex items-center gap-3 sm:gap-4">
+        {/* Switch Console Frame Mode Toggle */}
         <button
           onClick={() => {
             sound.playClick();
             onToggleConsoleFrame();
           }}
-          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all border active:scale-95 ${
+          className={`px-3 py-1 rounded-full text-xs font-bold transition-all border active:scale-95 ${
             settings.showConsoleFrame
-              ? 'bg-sky-500 text-white border-sky-600 shadow-md'
-              : 'bg-gray-100 dark:bg-neutral-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-neutral-700'
+              ? 'bg-sky-500 text-white border-sky-600 shadow-md ring-2 ring-sky-400/30'
+              : 'bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-neutral-700'
           }`}
-          title="スイッチ本体フレーム表示切替"
+          title="Switch携帯モード / TVモード切替"
         >
-          {settings.showConsoleFrame ? '🎮 Switch本体' : '🖥️ TVモード'}
+          {settings.showConsoleFrame ? '🎮 携帯モード' : '🖥️ TVモード'}
         </button>
+
+        {/* Quick Settings Button */}
+        {onOpenQuickSettings && (
+          <button
+            onClick={() => {
+              sound.playSelect();
+              onOpenQuickSettings();
+            }}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-neutral-700 transition-all hover:scale-105 active:scale-95 shadow-sm"
+            title="クイック設定 (HOME長押し)"
+          >
+            <Sliders className="w-3.5 h-3.5 text-sky-500" />
+            <span className="hidden sm:inline text-[11px]">クイック設定</span>
+          </button>
+        )}
 
         {/* Wi-Fi Status */}
         <div className="flex items-center gap-1 text-gray-600 dark:text-gray-300" title="Wi-Fi 接続中 (Online)">
@@ -144,15 +150,15 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Battery Status */}
         <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 dark:text-gray-200" title={`バッテリー: ${batteryLevel}%`}>
           {isCharging ? (
-            <BatteryCharging className="w-4 h-4 text-amber-500" />
+            <BatteryCharging className="w-4 h-4 text-amber-500 animate-pulse" />
           ) : (
             <Battery className={`w-4 h-4 ${batteryLevel < 20 ? 'text-red-500' : 'text-emerald-500'}`} />
           )}
-          <span>{batteryLevel}%</span>
+          <span className="font-mono text-[11px]">{batteryLevel}%</span>
         </div>
 
         {/* Live Clock */}
-        <div className="text-sm font-extrabold tracking-wider text-gray-900 dark:text-gray-100 font-mono">
+        <div className="text-sm font-black tracking-wider text-gray-900 dark:text-gray-100 font-sans">
           {timeStr || '12:00'}
         </div>
 
@@ -163,12 +169,13 @@ export const Header: React.FC<HeaderProps> = ({
             sound.playSleep();
             onOpenSleep();
           }}
-          className="p-2 rounded-full text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
+          className="p-1.5 rounded-full text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100 dark:hover:bg-neutral-800 transition-colors"
           title="スリープモード (Sleep)"
         >
-          <Moon className="w-5 h-5" />
+          <Moon className="w-4 h-4" />
         </button>
       </div>
     </header>
   );
 };
+

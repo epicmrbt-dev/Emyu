@@ -43,6 +43,7 @@ import { ControllersModal } from './components/ControllersModal';
 import { SleepScreen } from './components/SleepScreen';
 import { AllSoftwareModal } from './components/AllSoftwareModal';
 import { JoyConFrame } from './components/JoyConFrame';
+import { QuickSettingsOverlay } from './components/QuickSettingsOverlay';
 
 export default function App() {
   // Application state loaded from localStorage
@@ -68,6 +69,7 @@ export default function App() {
   const [isControllersOpen, setIsControllersOpen] = useState<boolean>(false);
   const [isSleepOpen, setIsSleepOpen] = useState<boolean>(true);
   const [isAllSoftwareOpen, setIsAllSoftwareOpen] = useState<boolean>(false);
+  const [isQuickSettingsOpen, setIsQuickSettingsOpen] = useState<boolean>(false);
 
   // Sync settings with Sound synthesizer
   useEffect(() => {
@@ -88,6 +90,27 @@ export default function App() {
       root.classList.add('dark', 'oled-theme');
     }
   }, [settings.theme]);
+
+  // Global Keyboard Shortcuts (Switch button bindings)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't intercept if typing in inputs
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) {
+        return;
+      }
+
+      if (isSleepOpen) return;
+
+      if (e.key === 'q' || e.key === 'Q') {
+        e.preventDefault();
+        sound.playOption();
+        setIsQuickSettingsOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSleepOpen]);
 
   // Save changes to localStorage
   const handleUpdateApps = (newApps: WebApp[]) => {
@@ -208,6 +231,7 @@ export default function App() {
     setIsControllersOpen(false);
     setIsSleepOpen(false);
     setIsAllSoftwareOpen(false);
+    setIsQuickSettingsOpen(false);
     setActivePlayingApp(null);
   };
 
@@ -247,6 +271,18 @@ export default function App() {
       }}
       onPressPlus={() => setIsSettingsOpen(true)}
       onPressMinus={() => setIsControllersOpen(true)}
+      onPressZL={() => {
+        if (selectedIndex > 0) setSelectedIndex(selectedIndex - 1);
+      }}
+      onPressZR={() => {
+        if (selectedIndex < apps.length - 1) setSelectedIndex(selectedIndex + 1);
+      }}
+      onPressL={() => {
+        if (selectedIndex > 0) setSelectedIndex(selectedIndex - 1);
+      }}
+      onPressR={() => {
+        if (selectedIndex < apps.length - 1) setSelectedIndex(selectedIndex + 1);
+      }}
     >
       <div className="min-h-screen w-full bg-[#ebf0f2] dark:bg-[#222222] text-gray-900 dark:text-neutral-100 flex flex-col justify-between font-sans transition-colors duration-200 overflow-hidden relative">
         {/* Custom Uploaded Wallpaper Background Layer */}
@@ -275,6 +311,7 @@ export default function App() {
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenControllers={() => setIsControllersOpen(true)}
           onToggleConsoleFrame={handleToggleConsoleFrame}
+          onOpenQuickSettings={() => setIsQuickSettingsOpen(true)}
           selectedAppTitle={currentSelectedApp?.title}
         />
 
@@ -308,6 +345,18 @@ export default function App() {
             onAddScreenshot={handleAddScreenshot}
           />
         )}
+
+        {/* Quick Settings Switch Side Overlay (Triggered by Q key or Header button) */}
+        <QuickSettingsOverlay
+          isOpen={isQuickSettingsOpen}
+          onClose={() => setIsQuickSettingsOpen(false)}
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+          onSleep={() => {
+            setIsQuickSettingsOpen(false);
+            setIsSleepOpen(true);
+          }}
+        />
 
         {/* Modals */}
         <SettingsModal
@@ -379,3 +428,4 @@ export default function App() {
     </JoyConFrame>
   );
 }
+

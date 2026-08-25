@@ -1,7 +1,21 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { WebApp } from '../types';
 import { sound } from '../utils/sound';
-import { Play, Plus, Grid, Clock, Star, ExternalLink } from 'lucide-react';
+import {
+  Play,
+  Plus,
+  Grid,
+  Clock,
+  Star,
+  ExternalLink,
+  MoreHorizontal,
+  Trash2,
+  Edit3,
+  Sparkles,
+  Disc,
+  X,
+  Share2,
+} from 'lucide-react';
 
 interface CarouselProps {
   apps: WebApp[];
@@ -11,6 +25,8 @@ interface CarouselProps {
   onOpenAddModal: () => void;
   onOpenAllSoftware: () => void;
   onToggleFavorite: (appId: string) => void;
+  onDeleteApp?: (appId: string) => void;
+  onUpdateApp?: (app: WebApp) => void;
 }
 
 export const Carousel: React.FC<CarouselProps> = ({
@@ -21,8 +37,15 @@ export const Carousel: React.FC<CarouselProps> = ({
   onOpenAddModal,
   onOpenAllSoftware,
   onToggleFavorite,
+  onDeleteApp,
+  onUpdateApp,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [optionsApp, setOptionsApp] = useState<WebApp | null>(null);
+  const [isEditingTitle, setIsEditingTitle] = useState<boolean>(false);
+  const [editTitleVal, setEditTitleVal] = useState<string>('');
+  const [hasCartridge, setHasCartridge] = useState<boolean>(true);
+
   const selectedApp = apps[selectedIndex] || apps[0];
 
   // Auto-scroll selected item into center
@@ -39,10 +62,9 @@ export const Carousel: React.FC<CarouselProps> = ({
     }
   }, [selectedIndex]);
 
-  // Keyboard navigation (ArrowLeft, ArrowRight, Enter, Space)
+  // Keyboard navigation (+ key, ArrowLeft, ArrowRight, Enter, Space, X)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger if user is typing in an input or textarea
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) {
         return;
       }
@@ -63,21 +85,53 @@ export const Carousel: React.FC<CarouselProps> = ({
           sound.playSelect();
           onLaunchApp(selectedApp);
         }
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        if (selectedApp) {
+          sound.playOption();
+          setOptionsApp(selectedApp);
+        }
+      } else if (e.key.toLowerCase() === 'x') {
+        if (selectedApp) {
+          sound.playSelect();
+          onToggleFavorite(selectedApp.id);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIndex, apps, selectedApp, onSelectIndex, onLaunchApp]);
+  }, [selectedIndex, apps, selectedApp, onSelectIndex, onLaunchApp, onToggleFavorite]);
+
+  const handleToggleCartridge = () => {
+    sound.playCartridge();
+    setHasCartridge(!hasCartridge);
+  };
 
   return (
     <div className="flex flex-col items-center justify-center flex-1 w-full my-auto px-4 select-none">
-      {/* Selected Title Display Banner (Above tiles) */}
-      <div className="text-center mb-6 h-16 flex flex-col justify-center items-center">
+      {/* Top Cartridge Slot & Active Game Title Header */}
+      <div className="text-center mb-4 flex flex-col justify-center items-center min-h-[80px]">
+        {/* Cartridge status banner */}
+        <div className="flex items-center gap-2 mb-1">
+          <button
+            onClick={handleToggleCartridge}
+            className={`flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold border transition-all active:scale-95 ${
+              hasCartridge
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+                : 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-400'
+            }`}
+            title="ゲームカードスロットの抜き差し"
+          >
+            <Disc className={`w-3.5 h-3.5 ${hasCartridge ? 'text-amber-500 animate-spin-slow' : 'text-neutral-400'}`} />
+            <span>{hasCartridge ? 'ゲームカードスロット: 挿入中' : 'スロット: 未挿入'}</span>
+          </button>
+        </div>
+
         {selectedApp ? (
           <>
             <div className="flex items-center justify-center gap-3">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-wide drop-shadow-sm">
+              <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-wide drop-shadow-sm font-sans">
                 {selectedApp.title}
               </h2>
               <button
@@ -85,17 +139,21 @@ export const Carousel: React.FC<CarouselProps> = ({
                 className="p-1 rounded-full text-amber-400 hover:text-amber-500 hover:bg-amber-100/50 dark:hover:bg-neutral-800 transition-transform active:scale-90"
                 title="お気に入りに追加"
               >
-                <Star className={`w-6 h-6 ${selectedApp.favorite ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-neutral-600'}`} />
+                <Star
+                  className={`w-6 h-6 ${
+                    selectedApp.favorite ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-neutral-600'
+                  }`}
+                />
               </button>
             </div>
             <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mt-1 font-medium">
-              <span className="px-2 py-0.5 rounded bg-gray-200 dark:bg-neutral-800 text-gray-700 dark:text-gray-300 font-semibold">
+              <span className="px-2 py-0.5 rounded bg-gray-200 dark:bg-neutral-800 text-gray-700 dark:text-gray-300 font-bold">
                 {selectedApp.category || 'Web App'}
               </span>
               {selectedApp.publisher && <span>{selectedApp.publisher}</span>}
               <span className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
-                {selectedApp.playTimeMinutes > 0 ? `Play time: ${selectedApp.playTimeMinutes}m` : 'Not played yet'}
+                {selectedApp.playTimeMinutes > 0 ? `プレイ時間: ${selectedApp.playTimeMinutes}分` : 'はじめてプレイ'}
               </span>
             </div>
           </>
@@ -105,10 +163,10 @@ export const Carousel: React.FC<CarouselProps> = ({
       </div>
 
       {/* Tiles Horizontal Carousel Shelf */}
-      <div className="w-full max-w-6xl overflow-hidden py-6">
+      <div className="w-full max-w-6xl overflow-hidden py-4">
         <div
           ref={containerRef}
-          className="flex items-center gap-6 overflow-x-auto no-scrollbar px-[calc(50%-100px)] sm:px-[calc(50%-120px)] py-4 scroll-smooth"
+          className="flex items-center gap-6 overflow-x-auto no-scrollbar px-[calc(50%-100px)] sm:px-[calc(50%-120px)] py-6 scroll-smooth"
         >
           {apps.map((app, index) => {
             const isSelected = index === selectedIndex;
@@ -127,16 +185,16 @@ export const Carousel: React.FC<CarouselProps> = ({
                 }}
                 className={`relative flex-shrink-0 cursor-pointer transition-all duration-200 ease-out group rounded-2xl ${
                   isSelected
-                    ? 'scale-110 z-20 -translate-y-3'
+                    ? 'scale-110 z-20 -translate-y-4'
                     : 'scale-90 opacity-70 hover:opacity-100 hover:scale-95'
                 }`}
               >
-                {/* Tile Outer Frame with Switch White Border Glow */}
+                {/* Nintendo Switch Focus Frame with Cyan Glow & Corner Cut Accents */}
                 <div
-                  className={`w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden bg-gray-200 dark:bg-neutral-800 shadow-xl transition-all ${
+                  className={`w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden bg-gray-200 dark:bg-neutral-800 shadow-2xl transition-all relative ${
                     isSelected
-                      ? 'ring-4 ring-sky-400 dark:ring-sky-300 shadow-2xl shadow-sky-500/20'
-                      : 'border border-gray-200 dark:border-neutral-700'
+                      ? 'border-4 border-white dark:border-white ring-4 ring-[#00d2be] shadow-[0_0_30px_rgba(0,210,190,0.45)]'
+                      : 'border border-gray-300 dark:border-neutral-700'
                   }`}
                 >
                   <img
@@ -145,17 +203,24 @@ export const Carousel: React.FC<CarouselProps> = ({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="eager"
                   />
+
+                  {/* Favorite Badge */}
                   {app.favorite && (
-                    <div className="absolute top-2 right-2 bg-amber-500/90 text-white p-1 rounded-full shadow-md backdrop-blur-sm">
-                      <Star className="w-4 h-4 fill-white" />
+                    <div className="absolute top-2 right-2 bg-amber-500 text-white p-1.5 rounded-full shadow-md backdrop-blur-sm ring-1 ring-white/50">
+                      <Star className="w-3.5 h-3.5 fill-white" />
                     </div>
                   )}
+
+                  {/* Category Pill on Tile */}
+                  <div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-md border border-white/20">
+                    {app.category || 'Web App'}
+                  </div>
                 </div>
 
                 {/* Subtitle / Domain Label for Selected Tile */}
                 {isSelected && (
-                  <div className="absolute -bottom-8 left-0 right-0 text-center">
-                    <span className="text-[11px] font-mono text-gray-500 dark:text-gray-400 bg-white/80 dark:bg-neutral-900/80 px-2 py-0.5 rounded-full border border-gray-200 dark:border-neutral-800 backdrop-blur-sm shadow-sm truncate max-w-[180px] inline-block">
+                  <div className="absolute -bottom-7 left-0 right-0 text-center">
+                    <span className="text-[11px] font-mono text-gray-600 dark:text-gray-300 bg-white/90 dark:bg-neutral-900/90 px-2.5 py-0.5 rounded-full border border-gray-200 dark:border-neutral-700 backdrop-blur-sm shadow-sm truncate max-w-[180px] inline-block">
                       {new URL(app.url).hostname}
                     </span>
                   </div>
@@ -206,16 +271,17 @@ export const Carousel: React.FC<CarouselProps> = ({
         </div>
       </div>
 
-      {/* Primary Action Launch Button (Nintendo Joy-Con A Button) */}
+      {/* Nintendo Switch Bottom Action Bar Prompt */}
       {selectedApp && (
-        <div className="mt-4 flex items-center gap-4">
+        <div className="mt-4 flex items-center justify-center gap-4 flex-wrap">
+          {/* A Button - Start / Launch */}
           <button
             id="launch-app-btn"
             onClick={() => {
               sound.playSelect();
               onLaunchApp(selectedApp);
             }}
-            className="group relative inline-flex items-center gap-3 px-8 py-3.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-extrabold text-base shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40 hover:scale-105 active:scale-95 transition-all duration-150"
+            className="group relative inline-flex items-center gap-3 px-8 py-3.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-extrabold text-base shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40 hover:scale-105 active:scale-95 transition-all duration-150 ring-2 ring-white/20"
           >
             <div className="w-6 h-6 rounded-full bg-white text-sky-600 flex items-center justify-center text-xs font-black shadow-inner">
               A
@@ -224,6 +290,22 @@ export const Carousel: React.FC<CarouselProps> = ({
             <Play className="w-5 h-5 fill-white" />
           </button>
 
+          {/* + Button - Software Options */}
+          <button
+            onClick={() => {
+              sound.playOption();
+              setOptionsApp(selectedApp);
+            }}
+            className="flex items-center gap-2 px-5 py-3 rounded-full bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-700 dark:text-gray-200 font-bold text-xs transition-all hover:scale-105 active:scale-95 border border-gray-200 dark:border-neutral-700 shadow-sm"
+            title="ソフトのオプション (+)"
+          >
+            <div className="w-5 h-5 rounded-full bg-neutral-300 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-200 flex items-center justify-center text-[10px] font-black">
+              +
+            </div>
+            <span>オプション</span>
+          </button>
+
+          {/* Direct External Tab Button */}
           <a
             href={selectedApp.url}
             target="_blank"
@@ -235,6 +317,120 @@ export const Carousel: React.FC<CarouselProps> = ({
           </a>
         </div>
       )}
+
+      {/* Switch Style Software Options Modal (+) */}
+      {optionsApp && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fade-in"
+          onClick={() => {
+            sound.playBack();
+            setOptionsApp(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg bg-white dark:bg-neutral-900 rounded-3xl border border-gray-200 dark:border-neutral-800 p-6 shadow-2xl space-y-6 text-gray-900 dark:text-white"
+          >
+            {/* Header with Game Icon & Title */}
+            <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-neutral-800">
+              <div className="flex items-center gap-4">
+                <img
+                  src={optionsApp.iconUrl}
+                  alt={optionsApp.title}
+                  className="w-14 h-14 rounded-2xl object-cover border border-gray-200 dark:border-neutral-700 shadow-md"
+                />
+                <div>
+                  <h3 className="font-bold text-lg">{optionsApp.title}</h3>
+                  <p className="text-xs text-gray-500 font-mono truncate max-w-xs">{optionsApp.url}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  sound.playBack();
+                  setOptionsApp(null);
+                }}
+                className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-neutral-800 text-gray-400"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Quick Actions List */}
+            <div className="space-y-3">
+              {/* Launch */}
+              <button
+                onClick={() => {
+                  sound.playSelect();
+                  onLaunchApp(optionsApp);
+                  setOptionsApp(null);
+                }}
+                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-bold text-sm transition-all border border-sky-200 dark:border-sky-800/50"
+              >
+                <div className="flex items-center gap-3">
+                  <Play className="w-4 h-4" />
+                  <span>ソフトを起動する</span>
+                </div>
+                <span className="text-xs font-mono">Ⓑ / Ⓐ</span>
+              </button>
+
+              {/* Toggle Favorite */}
+              <button
+                onClick={() => {
+                  sound.playSelect();
+                  onToggleFavorite(optionsApp.id);
+                  setOptionsApp({ ...optionsApp, favorite: !optionsApp.favorite });
+                }}
+                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 dark:bg-neutral-800/60 hover:bg-gray-100 dark:hover:bg-neutral-800 font-bold text-sm transition-all border border-gray-200 dark:border-neutral-700/60"
+              >
+                <div className="flex items-center gap-3">
+                  <Star className={`w-4 h-4 ${optionsApp.favorite ? 'fill-amber-400 text-amber-400' : 'text-gray-400'}`} />
+                  <span>{optionsApp.favorite ? 'お気に入りから外す' : 'お気に入りに追加'}</span>
+                </div>
+                <span className="text-xs font-mono">Ⓧ</span>
+              </button>
+
+              {/* Open in New Tab */}
+              <a
+                href={optionsApp.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => sound.playClick()}
+                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 dark:bg-neutral-800/60 hover:bg-gray-100 dark:hover:bg-neutral-800 font-bold text-sm transition-all border border-gray-200 dark:border-neutral-700/60"
+              >
+                <div className="flex items-center gap-3">
+                  <ExternalLink className="w-4 h-4 text-indigo-500" />
+                  <span>ブラウザの別タブで直接開く</span>
+                </div>
+                <span className="text-xs text-gray-400">外部</span>
+              </a>
+
+              {/* Delete App */}
+              {onDeleteApp && (
+                <button
+                  onClick={() => {
+                    sound.playBack();
+                    onDeleteApp(optionsApp.id);
+                    setOptionsApp(null);
+                  }}
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 font-bold text-sm transition-all border border-rose-200 dark:border-rose-900/50"
+                >
+                  <div className="flex items-center gap-3">
+                    <Trash2 className="w-4 h-4" />
+                    <span>このソフトの登録を削除</span>
+                  </div>
+                  <span className="text-xs font-mono">削除</span>
+                </button>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="text-center text-xs text-gray-400">
+              Ⓑ ボタンまたは外側をクリックして閉じる
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+

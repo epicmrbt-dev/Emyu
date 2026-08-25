@@ -27,27 +27,28 @@ class SoundManager {
     return this.audioCtx;
   }
 
-  // Soft click sound when scrolling/moving selection tile
+  // Soft crisp tick sound when scrolling/moving selection tile
   public playClick() {
     const ctx = this.getContext();
     if (!ctx) return;
 
     try {
+      const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(800, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.03);
+      osc.frequency.setValueAtTime(1200, now);
+      osc.frequency.exponentialRampToValueAtTime(350, now + 0.035);
 
-      gain.gain.setValueAtTime(0.12 * this.volume, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+      gain.gain.setValueAtTime(0.18 * this.volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
 
-      osc.start();
-      osc.stop(ctx.currentTime + 0.03);
+      osc.start(now);
+      osc.stop(now + 0.035);
     } catch (e) {
       console.warn('Audio click error:', e);
     }
@@ -61,7 +62,7 @@ class SoundManager {
     try {
       const now = ctx.currentTime;
       
-      // Dual oscillator for cheerful Switch-style select sound
+      // Dual oscillator for signature bright Switch confirm chime
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -88,6 +89,132 @@ class SoundManager {
       osc2.stop(now + 0.25);
     } catch (e) {
       console.warn('Audio select error:', e);
+    }
+  }
+
+  // Signature Joy-Con "Snap/Click" sound (sliding mechanical click + bright resonant chime)
+  public playSnap() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      
+      // Part 1: Plastic mechanical slider click
+      const snapOsc = ctx.createOscillator();
+      const snapGain = ctx.createGain();
+      snapOsc.type = 'triangle';
+      snapOsc.frequency.setValueAtTime(2400, now);
+      snapOsc.frequency.exponentialRampToValueAtTime(600, now + 0.04);
+
+      snapGain.gain.setValueAtTime(0.35 * this.volume, now);
+      snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+      snapOsc.connect(snapGain);
+      snapGain.connect(ctx.destination);
+      snapOsc.start(now);
+      snapOsc.stop(now + 0.04);
+
+      // Part 2: Joy-Con resonance chord (E6 + B6 + G#6)
+      const chord = [1318.51, 1975.53, 1661.22];
+      chord.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + 0.02 + i * 0.01);
+
+        gain.gain.setValueAtTime(0.22 * this.volume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + 0.02 + i * 0.01);
+        osc.stop(now + 0.35);
+      });
+    } catch (e) {
+      console.warn('Audio snap error:', e);
+    }
+  }
+
+  // Lock Screen Easter Egg Tap Sounds
+  public playLockTap(type: 'normal' | 'squeak' | 'boing' | 'thud' | 'horn' = 'normal') {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+
+      if (type === 'horn' || type === 'squeak') {
+        // ZL / ZR Easter egg clown horn / squeak sound
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.linearRampToValueAtTime(540, now + 0.06);
+        osc.frequency.linearRampToValueAtTime(420, now + 0.12);
+
+        gain.gain.setValueAtTime(0.2 * this.volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1400;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'boing') {
+        // Spring boing
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(900, now + 0.1);
+
+        gain.gain.setValueAtTime(0.25 * this.volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      } else if (type === 'thud') {
+        // Heavy analog stick thud
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.08);
+
+        gain.gain.setValueAtTime(0.3 * this.volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else {
+        // Standard lock click (sharp plastic tap)
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1400, now);
+        osc.frequency.exponentialRampToValueAtTime(400, now + 0.04);
+
+        gain.gain.setValueAtTime(0.25 * this.volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      }
+    } catch (e) {
+      console.warn('Audio lock tap error:', e);
     }
   }
 
@@ -118,6 +245,62 @@ class SoundManager {
     }
   }
 
+  // Option (+) Menu popup sound
+  public playOption() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const notes = [880, 1174.66]; // A5 -> D6
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.035);
+
+        gain.gain.setValueAtTime(0.18 * this.volume, now + idx * 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.035 + 0.12);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + idx * 0.035);
+        osc.stop(now + idx * 0.035 + 0.12);
+      });
+    } catch (e) {
+      console.warn('Audio option error:', e);
+    }
+  }
+
+  // Game card slot cartridge insertion/ejection sound
+  public playCartridge() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(1400, now + 0.05);
+      osc.frequency.exponentialRampToValueAtTime(400, now + 0.1);
+
+      gain.gain.setValueAtTime(0.25 * this.volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch (e) {
+      console.warn('Audio cartridge error:', e);
+    }
+  }
+
   // Camera shutter sound for album screenshot
   public playShutter() {
     const ctx = this.getContext();
@@ -125,7 +308,6 @@ class SoundManager {
 
     try {
       const now = ctx.currentTime;
-      // White noise buffer for shutter click
       const bufferSize = ctx.sampleRate * 0.08;
       const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = buffer.getChannelData(0);

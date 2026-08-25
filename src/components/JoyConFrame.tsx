@@ -17,6 +17,10 @@ interface JoyConFrameProps {
   onPressCapture: () => void;
   onPressPlus: () => void;
   onPressMinus: () => void;
+  onPressZL?: () => void;
+  onPressZR?: () => void;
+  onPressL?: () => void;
+  onPressR?: () => void;
 }
 
 export const JoyConFrame: React.FC<JoyConFrameProps> = ({
@@ -33,10 +37,22 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
   onPressCapture,
   onPressPlus,
   onPressMinus,
+  onPressZL,
+  onPressZR,
+  onPressL,
+  onPressR,
 }) => {
   if (!enabled) {
     return <div className="min-h-screen w-full flex flex-col">{children}</div>;
   }
+
+  const triggerVibrate = () => {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      try {
+        navigator.vibrate(15);
+      } catch {}
+    }
+  };
 
   // Get color styles for Left and Right Joy-Cons
   const getJoyConColors = () => {
@@ -90,39 +106,66 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
   const colors = getJoyConColors();
 
   return (
-    <div className="min-h-screen w-full bg-neutral-950 flex items-center justify-center p-2 sm:p-4 md:p-6 select-none overflow-x-auto">
+    <div className="min-h-screen w-full bg-neutral-950 flex items-center justify-center p-1 sm:p-3 md:p-5 select-none overflow-x-auto">
       {/* Outer Console Housing (Black Frame) */}
-      <div className="relative flex items-center justify-center w-full max-w-7xl bg-neutral-900 p-2 sm:p-4 rounded-[40px] border-4 border-neutral-800 shadow-2xl">
+      <div className="relative flex items-center justify-center w-full max-w-7xl bg-neutral-900 p-2 sm:p-3 rounded-[38px] border-4 border-neutral-800 shadow-2xl">
         
         {/* Left Joy-Con */}
         <div
-          className={`hidden md:flex flex-col items-center justify-between w-24 lg:w-28 py-6 px-2 rounded-l-[36px] ${colors.leftBg} shadow-inner border-r-4 border-neutral-950 relative z-10 shrink-0 self-stretch`}
+          className={`hidden md:flex flex-col items-center justify-between w-24 lg:w-28 py-6 px-2 rounded-l-[34px] ${colors.leftBg} shadow-inner border-r-4 border-neutral-950 relative z-10 shrink-0 self-stretch`}
         >
-          {/* Top L / ZL Shoulder Button Representation */}
-          <div className="absolute -top-3 left-4 right-4 h-3 bg-neutral-800 rounded-t-md border-b border-neutral-900 shadow-md" />
-
-          {/* Minus Button */}
-          <div className="w-full flex justify-end pr-2">
+          {/* Top L / ZL Shoulder Triggers */}
+          <div className="absolute -top-3.5 left-2 right-2 flex gap-1 justify-between px-1">
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
+                if (onPressZL) onPressZL();
+                else onNavigateLeft();
+              }}
+              className="h-3.5 flex-1 bg-neutral-800 hover:bg-neutral-700 rounded-t-md text-[8px] font-black text-neutral-300 flex items-center justify-center border-t border-neutral-700 shadow active:translate-y-0.5"
+              title="ZL トリガー"
+            >
+              ZL
+            </button>
+            <button
+              onClick={() => {
+                sound.playClick();
+                triggerVibrate();
+                if (onPressL) onPressL();
+                else onNavigateLeft();
+              }}
+              className="h-3.5 flex-1 bg-neutral-800 hover:bg-neutral-700 rounded-t-md text-[8px] font-black text-neutral-300 flex items-center justify-center border-t border-neutral-700 shadow active:translate-y-0.5"
+              title="L ボタン"
+            >
+              L
+            </button>
+          </div>
+
+          {/* Minus Button */}
+          <div className="w-full flex justify-end pr-2 pt-1">
+            <button
+              onClick={() => {
+                sound.playClick();
+                triggerVibrate();
                 onPressMinus();
               }}
-              className="w-7 h-2.5 bg-neutral-800 hover:bg-neutral-700 rounded-sm shadow active:scale-95 transition-transform flex items-center justify-center"
+              className="w-7 h-3 bg-neutral-800 hover:bg-neutral-700 rounded-sm shadow active:scale-95 transition-transform flex items-center justify-center border border-neutral-900"
               title="[-] ボタン (設定)"
             >
-              <Minus className="w-3 h-3 text-gray-300" />
+              <Minus className="w-3.5 h-3.5 text-gray-300" />
             </button>
           </div>
 
           {/* Left Analog Stick */}
-          <div className="my-4">
+          <div className="my-3">
             <button
               onClick={() => {
-                sound.playClick();
+                sound.playLockTap('thud');
+                triggerVibrate();
               }}
-              className="w-14 h-14 rounded-full bg-neutral-800 border-4 border-neutral-900 shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform group"
-              title="Lスティック"
+              className="w-14 h-14 rounded-full bg-neutral-800 border-4 border-neutral-900 shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform group ring-2 ring-black/30"
+              title="Lスティック (押し込み)"
             >
               <div className="w-8 h-8 rounded-full bg-neutral-700 group-hover:bg-neutral-600 border-2 border-neutral-800 flex items-center justify-center">
                 <div className="w-3 h-3 rounded-full bg-neutral-900" />
@@ -131,11 +174,12 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
           </div>
 
           {/* Left D-Pad Arrow Buttons */}
-          <div className="relative w-20 h-20 my-2 flex items-center justify-center">
+          <div className="relative w-20 h-20 my-1 flex items-center justify-center">
             {/* Top Arrow */}
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
               }}
               className="absolute top-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-white flex items-center justify-center text-[10px] font-black active:scale-90"
               title="▲"
@@ -146,6 +190,7 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
                 onNavigateLeft();
               }}
               className="absolute left-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-white flex items-center justify-center text-[10px] font-black active:scale-90"
@@ -157,6 +202,7 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
                 onNavigateRight();
               }}
               className="absolute right-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-white flex items-center justify-center text-[10px] font-black active:scale-90"
@@ -168,6 +214,7 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
               }}
               className="absolute bottom-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-white flex items-center justify-center text-[10px] font-black active:scale-90"
               title="▼"
@@ -177,10 +224,11 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
           </div>
 
           {/* Capture Screenshot Button */}
-          <div className="mt-4">
+          <div className="mt-3">
             <button
               onClick={() => {
                 sound.playShutter();
+                triggerVibrate();
                 onPressCapture();
               }}
               className="w-7 h-7 bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 rounded-md shadow flex items-center justify-center active:scale-90 transition-transform"
@@ -193,7 +241,7 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
           </div>
 
           {/* Player LED Lights */}
-          <div className="flex gap-1 mt-6">
+          <div className="flex gap-1 mt-5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400 animate-pulse" />
             <span className="w-1.5 h-1.5 rounded-full bg-neutral-800" />
             <span className="w-1.5 h-1.5 rounded-full bg-neutral-800" />
@@ -202,37 +250,64 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
         </div>
 
         {/* Central Console Display Screen Screen Bezel */}
-        <div className="flex-1 min-w-0 bg-neutral-950 p-1 sm:p-2 rounded-2xl border-4 border-neutral-900 shadow-inner relative z-0 min-h-[600px] flex flex-col justify-between overflow-hidden">
+        <div className="flex-1 min-w-0 bg-neutral-950 p-1 rounded-2xl border-4 border-neutral-900 shadow-inner relative z-0 min-h-[600px] flex flex-col justify-between overflow-hidden">
           {children}
         </div>
 
         {/* Right Joy-Con */}
         <div
-          className={`hidden md:flex flex-col items-center justify-between w-24 lg:w-28 py-6 px-2 rounded-r-[36px] ${colors.rightBg} shadow-inner border-l-4 border-neutral-950 relative z-10 shrink-0 self-stretch`}
+          className={`hidden md:flex flex-col items-center justify-between w-24 lg:w-28 py-6 px-2 rounded-r-[34px] ${colors.rightBg} shadow-inner border-l-4 border-neutral-950 relative z-10 shrink-0 self-stretch`}
         >
-          {/* Top R / ZR Shoulder Button Representation */}
-          <div className="absolute -top-3 left-4 right-4 h-3 bg-neutral-800 rounded-t-md border-b border-neutral-900 shadow-md" />
-
-          {/* Plus Button */}
-          <div className="w-full flex justify-start pl-2">
+          {/* Top R / ZR Shoulder Triggers */}
+          <div className="absolute -top-3.5 left-2 right-2 flex gap-1 justify-between px-1">
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
+                if (onPressR) onPressR();
+                else onNavigateRight();
+              }}
+              className="h-3.5 flex-1 bg-neutral-800 hover:bg-neutral-700 rounded-t-md text-[8px] font-black text-neutral-300 flex items-center justify-center border-t border-neutral-700 shadow active:translate-y-0.5"
+              title="R ボタン"
+            >
+              R
+            </button>
+            <button
+              onClick={() => {
+                sound.playClick();
+                triggerVibrate();
+                if (onPressZR) onPressZR();
+                else onNavigateRight();
+              }}
+              className="h-3.5 flex-1 bg-neutral-800 hover:bg-neutral-700 rounded-t-md text-[8px] font-black text-neutral-300 flex items-center justify-center border-t border-neutral-700 shadow active:translate-y-0.5"
+              title="ZR トリガー"
+            >
+              ZR
+            </button>
+          </div>
+
+          {/* Plus Button */}
+          <div className="w-full flex justify-start pl-2 pt-1">
+            <button
+              onClick={() => {
+                sound.playOption();
+                triggerVibrate();
                 onPressPlus();
               }}
-              className="w-6 h-6 bg-neutral-800 hover:bg-neutral-700 rounded-full shadow active:scale-95 transition-transform flex items-center justify-center"
-              title="[+] ボタン (設定)"
+              className="w-6 h-6 bg-neutral-800 hover:bg-neutral-700 rounded-full shadow active:scale-95 transition-transform flex items-center justify-center border border-neutral-900"
+              title="[+] ボタン (オプション)"
             >
               <Plus className="w-3.5 h-3.5 text-gray-300" />
             </button>
           </div>
 
           {/* Right Action Buttons (X, Y, A, B) */}
-          <div className="relative w-20 h-20 my-2 flex items-center justify-center">
+          <div className="relative w-20 h-20 my-1 flex items-center justify-center">
             {/* X Button (Top) */}
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
                 onPressX();
               }}
               className="absolute top-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-amber-400 flex items-center justify-center text-[11px] font-black active:scale-90"
@@ -244,6 +319,7 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
             <button
               onClick={() => {
                 sound.playClick();
+                triggerVibrate();
                 onPressY();
               }}
               className="absolute left-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-emerald-400 flex items-center justify-center text-[11px] font-black active:scale-90"
@@ -255,6 +331,7 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
             <button
               onClick={() => {
                 sound.playSelect();
+                triggerVibrate();
                 onPressA();
               }}
               className="absolute right-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-sky-400 flex items-center justify-center text-[11px] font-black active:scale-90 ring-2 ring-sky-400/50"
@@ -266,6 +343,7 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
             <button
               onClick={() => {
                 sound.playBack();
+                triggerVibrate();
                 onPressB();
               }}
               className="absolute bottom-0 w-6 h-6 rounded-full bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 shadow text-rose-400 flex items-center justify-center text-[11px] font-black active:scale-90"
@@ -276,13 +354,14 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
           </div>
 
           {/* Right Analog Stick */}
-          <div className="my-4">
+          <div className="my-3">
             <button
               onClick={() => {
-                sound.playClick();
+                sound.playLockTap('thud');
+                triggerVibrate();
               }}
-              className="w-14 h-14 rounded-full bg-neutral-800 border-4 border-neutral-900 shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform group"
-              title="Rスティック"
+              className="w-14 h-14 rounded-full bg-neutral-800 border-4 border-neutral-900 shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform group ring-2 ring-black/30"
+              title="Rスティック (押し込み)"
             >
               <div className="w-8 h-8 rounded-full bg-neutral-700 group-hover:bg-neutral-600 border-2 border-neutral-800 flex items-center justify-center">
                 <div className="w-3 h-3 rounded-full bg-neutral-900" />
@@ -290,22 +369,23 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
             </button>
           </div>
 
-          {/* HOME Button */}
-          <div className="mt-2">
+          {/* HOME Button with Glowing Ring */}
+          <div className="mt-1">
             <button
               onClick={() => {
                 sound.playSelect();
+                triggerVibrate();
                 onPressHome();
               }}
-              className="w-7 h-7 bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 rounded-full shadow flex items-center justify-center active:scale-90 transition-transform ring-1 ring-neutral-700"
-              title="HOMEボタン"
+              className="w-8 h-8 bg-neutral-800 hover:bg-neutral-700 border-2 border-neutral-900 rounded-full shadow flex items-center justify-center active:scale-90 transition-transform ring-2 ring-sky-400/80 shadow-[0_0_10px_rgba(56,189,248,0.5)]"
+              title="HOMEボタン (長押しでクイック設定)"
             >
-              <Home className="w-3.5 h-3.5 text-gray-200" />
+              <Home className="w-4 h-4 text-sky-200" />
             </button>
           </div>
 
           {/* Player LED Lights */}
-          <div className="flex gap-1 mt-6">
+          <div className="flex gap-1 mt-5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400 animate-pulse" />
             <span className="w-1.5 h-1.5 rounded-full bg-neutral-800" />
             <span className="w-1.5 h-1.5 rounded-full bg-neutral-800" />
@@ -316,3 +396,4 @@ export const JoyConFrame: React.FC<JoyConFrameProps> = ({
     </div>
   );
 };
+

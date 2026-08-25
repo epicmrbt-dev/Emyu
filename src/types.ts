@@ -2,6 +2,8 @@ export interface WebApp {
   id: string;
   title: string;
   url: string;
+  type?: 'url' | 'html'; // 'url' for external sites, 'html' for raw pasted HTML code
+  htmlCode?: string; // Direct HTML/CSS/JS code content
   iconUrl: string; // Base64 or image URL
   category?: string;
   publisher?: string;

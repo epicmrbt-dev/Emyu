@@ -13,6 +13,8 @@ import {
   CheckCircle,
   Loader2,
   Globe,
+  Code,
+  Sparkles,
 } from 'lucide-react';
 
 interface UrlPlayerProps {
@@ -31,10 +33,13 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
   const [useProxy, setUseProxy] = useState<boolean>(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  const targetUrl = normalizeUrl(app.url);
-  const iframeSrc = useProxy
-    ? `/api/proxy?url=${encodeURIComponent(targetUrl)}`
-    : targetUrl;
+  const isHtmlApp = app.type === 'html' || Boolean(app.htmlCode);
+  const targetUrl = app.url ? normalizeUrl(app.url) : '';
+  const iframeSrc = !isHtmlApp
+    ? useProxy
+      ? `/api/proxy?url=${encodeURIComponent(targetUrl)}`
+      : targetUrl
+    : undefined;
 
   // Playtime timer
   useEffect(() => {
@@ -46,6 +51,12 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
 
   // Reset loading state when key or URL changes
   useEffect(() => {
+    if (isHtmlApp) {
+      setIsLoading(false);
+      setLoadTimeout(false);
+      return;
+    }
+
     setIsLoading(true);
     setLoadTimeout(false);
 
@@ -55,7 +66,7 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
     }, 5000);
 
     return () => clearTimeout(timeoutTimer);
-  }, [iframeKey, app.url]);
+  }, [iframeKey, app.url, isHtmlApp]);
 
   const formatSessionTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -71,16 +82,32 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
 
   const handleOpenExternal = () => {
     sound.playClick();
-    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    if (isHtmlApp && app.htmlCode) {
+      const blob = new Blob([app.htmlCode], { type: 'text/html;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank');
+    } else if (targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const handleOpenPopupWindow = () => {
     sound.playClick();
-    window.open(
-      targetUrl,
-      app.title,
-      'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no,resizable=yes'
-    );
+    if (isHtmlApp && app.htmlCode) {
+      const blob = new Blob([app.htmlCode], { type: 'text/html;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(
+        blobUrl,
+        app.title,
+        'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no,resizable=yes'
+      );
+    } else if (targetUrl) {
+      window.open(
+        targetUrl,
+        app.title,
+        'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no,resizable=yes'
+      );
+    }
   };
 
   // Screenshot capture feature
@@ -105,7 +132,7 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '24px sans-serif';
-      ctx.fillText(`URL: ${targetUrl}`, 80, 170);
+      ctx.fillText(isHtmlApp ? `Type: HTML5 App (Embedded Emulator)` : `URL: ${targetUrl}`, 80, 170);
       ctx.fillText(`Captured: ${new Date().toLocaleString()}`, 80, 210);
 
       ctx.fillStyle = '#1e1b4b';
@@ -120,7 +147,7 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '28px sans-serif';
       ctx.fillText(`Active Play Time: ${formatSessionTime(sessionSeconds)}`, 140, 420);
-      ctx.fillText(`Category: ${app.category || 'Web App'}`, 140, 480);
+      ctx.fillText(`Category: ${app.category || (isHtmlApp ? 'HTML5 Game' : 'Web App')}`, 140, 480);
     }
 
     const dataUrl = canvas.toDataURL('image/png');
@@ -149,36 +176,50 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
           isOverlayMinimized ? 'h-0 py-0 border-b-0 overflow-hidden' : 'h-14 py-2'
         }`}
       >
-        {/* Left: App title & Session Timer */}
+        {/* Left: App title & Session Timer & Badge */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 rounded-lg overflow-hidden bg-neutral-800 border border-neutral-700 shrink-0">
             <img src={app.iconUrl} alt={app.title} className="w-full h-full object-cover" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs sm:text-sm font-bold truncate max-w-[160px] sm:max-w-xs">{app.title}</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-xs sm:text-sm font-bold truncate max-w-[140px] sm:max-w-xs">{app.title}</h3>
+              {isHtmlApp ? (
+                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono text-[10px] font-extrabold flex items-center gap-1 border border-emerald-500/30">
+                  <Code className="w-3 h-3" />
+                  <span>HTML5 エミュレータ直接実行</span>
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 font-mono text-[10px] font-extrabold border border-sky-500/30 hidden sm:inline-block">
+                  WEB
+                </span>
+              )}
+            </div>
             <div className="text-[10px] text-sky-400 font-mono">時間: {formatSessionTime(sessionSeconds)}</div>
           </div>
         </div>
 
         {/* Right Action Buttons */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Proxy Mode Toggle */}
-          <button
-            onClick={() => {
-              sound.playClick();
-              setUseProxy(!useProxy);
-              setIframeKey((prev) => prev + 1);
-            }}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 shadow-md flex items-center gap-1.5 ${
-              useProxy
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                : 'bg-neutral-800 hover:bg-neutral-700 text-gray-300'
-            }`}
-            title={useProxy ? 'プロキシ制限解除モード（ON）' : '直接読み込みモード'}
-          >
-            <Globe className="w-3.5 h-3.5" />
-            <span>{useProxy ? '制限解除ON' : '直接モード'}</span>
-          </button>
+          {/* Proxy Mode Toggle (Only for external URLs) */}
+          {!isHtmlApp && (
+            <button
+              onClick={() => {
+                sound.playClick();
+                setUseProxy(!useProxy);
+                setIframeKey((prev) => prev + 1);
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all active:scale-95 shadow-md flex items-center gap-1.5 ${
+                useProxy
+                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                  : 'bg-neutral-800 hover:bg-neutral-700 text-gray-300'
+              }`}
+              title={useProxy ? 'プロキシ制限解除モード（ON）' : '直接読み込みモード'}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">{useProxy ? '制限解除ON' : '直接モード'}</span>
+            </button>
+          )}
 
           {/* Screenshot Button */}
           <button
@@ -191,26 +232,26 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
             <span className="hidden md:inline">キャプチャ</span>
           </button>
 
-          {/* Reload Page */}
+          {/* Reload Page / Restart HTML Code */}
           <button
             onClick={() => {
               sound.playClick();
               setIframeKey((prev) => prev + 1);
             }}
             className="p-2 rounded-full bg-neutral-800 hover:bg-neutral-700 text-gray-200 transition-colors"
-            title="再読み込み"
+            title={isHtmlApp ? 'HTMLコードを再起動' : '再読み込み'}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
 
-          {/* Open Direct in New Tab */}
+          {/* Open Direct in New Tab (Optional) */}
           <button
             onClick={handleOpenExternal}
             className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all active:scale-95 shadow-md"
-            title="新しいタブで直接開く"
+            title="新しいタブで開く"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">新しいタブで開く</span>
+            <span className="hidden sm:inline">別タブ</span>
           </button>
 
           {/* Minimize Header Toggle */}
@@ -256,8 +297,8 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
 
       {/* Iframe Viewport Container */}
       <div className="flex-1 w-full h-full relative overflow-hidden bg-neutral-900">
-        {/* Loading Spinner overlay */}
-        {isLoading && (
+        {/* Loading Spinner overlay (only for remote URLs) */}
+        {!isHtmlApp && isLoading && (
           <div className="absolute inset-0 z-20 bg-neutral-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white text-center">
             <div className="w-16 h-16 mb-4 rounded-2xl overflow-hidden bg-neutral-800 border border-neutral-700 p-2 shadow-xl animate-pulse">
               <img src={app.iconUrl} alt={app.title} className="w-full h-full object-cover rounded-xl" />
@@ -270,8 +311,8 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
           </div>
         )}
 
-        {/* Slow Loading / X-Frame-Options Warning Ribbon */}
-        {loadTimeout && (
+        {/* Slow Loading / X-Frame-Options Warning Ribbon (only for remote URLs) */}
+        {!isHtmlApp && loadTimeout && (
           <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 w-full max-w-2xl px-4">
             <div className="bg-amber-950/95 border border-amber-600/60 text-amber-100 rounded-2xl p-3 shadow-2xl backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2">
@@ -301,18 +342,31 @@ export const UrlPlayer: React.FC<UrlPlayerProps> = ({ app, onClose, onAddScreens
           </div>
         )}
 
-        {/* Embedded Application iFrame */}
-        <iframe
-          key={iframeKey}
-          ref={iframeRef}
-          src={iframeSrc}
-          title={app.title}
-          className="w-full h-full border-0 bg-white"
-          onLoad={() => setIsLoading(false)}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; camera; microphone; geolocation; display-capture"
-          sandbox="allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads allow-pointer-lock"
-          referrerPolicy="no-referrer-when-downgrade"
-        />
+        {/* Embedded Application / Game iFrame */}
+        {isHtmlApp ? (
+          <iframe
+            key={iframeKey}
+            ref={iframeRef}
+            srcDoc={app.htmlCode || '<h1>No HTML content</h1>'}
+            title={app.title}
+            className="w-full h-full border-0 bg-white"
+            onLoad={() => setIsLoading(false)}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; camera; microphone; geolocation; display-capture"
+            sandbox="allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads allow-pointer-lock"
+          />
+        ) : (
+          <iframe
+            key={iframeKey}
+            ref={iframeRef}
+            src={iframeSrc}
+            title={app.title}
+            className="w-full h-full border-0 bg-white"
+            onLoad={() => setIsLoading(false)}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; camera; microphone; geolocation; display-capture"
+            sandbox="allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads allow-pointer-lock"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        )}
       </div>
     </div>
   );
