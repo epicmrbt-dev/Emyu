@@ -1,6 +1,6 @@
 {
   "name": "Web URL Launcher",
-  "description": "Nintendo Switch-style home screen launcher for Web apps and URLs with custom icon upload, screenshot album, profile management, and settings.",
+  "description": "Nintendo Switch-style home screen launcher for Web apps, HTML5 games, and Android APKs with custom icon upload, screenshot album, profile management, and settings.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

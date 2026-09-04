@@ -34,6 +34,7 @@ import { Header } from './components/Header';
 import { Carousel } from './components/Carousel';
 import { BottomBar } from './components/BottomBar';
 import { UrlPlayer } from './components/UrlPlayer';
+import { ApkPlayer } from './components/ApkPlayer';
 import { SettingsModal } from './components/SettingsModal';
 import { AlbumModal } from './components/AlbumModal';
 import { ProfileModal } from './components/ProfileModal';
@@ -337,13 +338,21 @@ export default function App() {
           albumCount={album.length}
         />
 
-        {/* URL Embedded Full Screen App Player */}
+        {/* URL or APK Full Screen App Player */}
         {activePlayingApp && (
-          <UrlPlayer
-            app={activePlayingApp}
-            onClose={handleClosePlayer}
-            onAddScreenshot={handleAddScreenshot}
-          />
+          activePlayingApp.type === 'apk' ? (
+            <ApkPlayer
+              app={activePlayingApp}
+              onClose={handleClosePlayer}
+              onAddScreenshot={handleAddScreenshot}
+            />
+          ) : (
+            <UrlPlayer
+              app={activePlayingApp}
+              onClose={handleClosePlayer}
+              onAddScreenshot={handleAddScreenshot}
+            />
+          )
         )}
 
         {/* Quick Settings Switch Side Overlay (Triggered by Q key or Header button) */}

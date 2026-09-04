@@ -118,12 +118,25 @@ export const AllSoftwareModal: React.FC<AllSoftwareModalProps> = ({
                         <Star className="w-3.5 h-3.5 fill-white" />
                       </div>
                     )}
+                    {app.type === 'apk' ? (
+                      <div className="absolute bottom-2 left-2 bg-lime-500 text-black font-black text-[9px] px-1.5 py-0.5 rounded shadow">
+                        APK
+                      </div>
+                    ) : app.type === 'html' || Boolean(app.htmlCode) ? (
+                      <div className="absolute bottom-2 left-2 bg-emerald-500 text-white font-black text-[9px] px-1.5 py-0.5 rounded shadow">
+                        HTML5
+                      </div>
+                    ) : null}
                   </div>
                   <span className="font-extrabold text-xs text-gray-900 dark:text-white text-center truncate max-w-[140px]">
                     {app.title}
                   </span>
                   <span className="text-[10px] text-gray-400 font-medium">
-                    {app.playTimeMinutes > 0 ? `${app.playTimeMinutes}分 プレイ` : '未プレイ'}
+                    {app.type === 'apk'
+                      ? 'Android APK'
+                      : app.playTimeMinutes > 0
+                      ? `${app.playTimeMinutes}分 プレイ`
+                      : '未プレイ'}
                   </span>
                 </div>
               ))}

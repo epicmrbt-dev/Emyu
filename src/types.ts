@@ -1,9 +1,28 @@
+export interface ApkMetadata {
+  fileName: string;
+  fileSize: number; // bytes
+  packageName?: string;
+  appName?: string;
+  versionName?: string;
+  versionCode?: string | number;
+  minSdkVersion?: string | number;
+  targetSdkVersion?: string | number;
+  permissions?: string[];
+  mainActivity?: string;
+  isWebBased?: boolean;
+  entryHtml?: string; // Bundled HTML if web/hybrid based
+  dexClassCount?: number;
+  dexMethodCount?: number;
+}
+
 export interface WebApp {
   id: string;
   title: string;
   url: string;
-  type?: 'url' | 'html'; // 'url' for external sites, 'html' for raw pasted HTML code
+  type?: 'url' | 'html' | 'apk'; // 'url' for external sites, 'html' for raw pasted HTML, 'apk' for Android APK
   htmlCode?: string; // Direct HTML/CSS/JS code content
+  apkInfo?: ApkMetadata; // APK analysis info
+  apkStorageId?: string; // IndexedDB storage key
   iconUrl: string; // Base64 or image URL
   category?: string;
   publisher?: string;

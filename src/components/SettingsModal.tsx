@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { WebApp, AppSettings, ThemeMode } from '../types';
+import { WebApp, AppSettings, ThemeMode, ApkMetadata } from '../types';
 import { sound } from '../utils/sound';
 import { normalizeUrl } from '../utils/url';
 import { generateSaveCode, restoreFromSaveCode } from '../utils/storage';
+import { parseApkFile, APK_PRESETS, ApkPreset, generateApkFallbackIcon } from '../utils/apkParser';
+import { saveApkBlob } from '../utils/apkStorage';
 import {
   X,
   Plus,
@@ -28,6 +30,10 @@ import {
   Code,
   Sparkles,
   Play,
+  FileArchive,
+  ShieldCheck,
+  Cpu,
+  Layers,
 } from 'lucide-react';
 
 interface SettingsModalProps {
@@ -278,13 +284,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isAddMode, setIsAddMode] = useState<boolean>(false);
 
   // Form states for Add/Edit
-  const [inputMode, setInputMode] = useState<'url' | 'html'>('url');
+  const [inputMode, setInputMode] = useState<'url' | 'html' | 'apk'>('url');
   const [formTitle, setFormTitle] = useState<string>('');
   const [formUrl, setFormUrl] = useState<string>('');
   const [formHtmlCode, setFormHtmlCode] = useState<string>('');
   const [formIconUrl, setFormIconUrl] = useState<string>('');
   const [formCategory, setFormCategory] = useState<string>('Game');
   const [formPublisher, setFormPublisher] = useState<string>('');
+
+  // APK file upload & parser states
+  const [apkFile, setApkFile] = useState<File | null>(null);
+  const [isParsingApk, setIsParsingApk] = useState<boolean>(false);
+  const [apkParseStatus, setApkParseStatus] = useState<string>('');
+  const [parsedApkMeta, setParsedApkMeta] = useState<ApkMetadata | null>(null);
+  const [apkError, setApkError] = useState<string | null>(null);
 
   // Save code state
   const [issuedSaveCode, setIssuedSaveCode] = useState<string>('');
@@ -377,7 +390,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     { id: 'aurora', name: 'オーロラ (Aurora)', url: 'https://images.unsplash.com/photo-1531306728370-e2ebd9d7bb99?auto=format&fit=crop&w=1600&q=80' },
   ];
 
-  const handleOpenAddForm = (initialMode: 'url' | 'html' = 'url') => {
+  const handleOpenAddForm = (initialMode: 'url' | 'html' | 'apk' = 'url') => {
     sound.playSelect();
     setEditingApp(null);
     setInputMode(initialMode);
@@ -385,22 +398,81 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setFormUrl('https://');
     setFormHtmlCode(initialMode === 'html' ? HTML_PRESETS[0].code : '');
     setFormIconUrl('');
-    setFormCategory(initialMode === 'html' ? 'Game' : 'Web App');
+    setFormCategory(initialMode === 'apk' ? 'Game' : initialMode === 'html' ? 'Game' : 'Web App');
     setFormPublisher('');
+    setApkFile(null);
+    setIsParsingApk(false);
+    setParsedApkMeta(null);
+    setApkError(null);
     setIsAddMode(true);
+
+    if (initialMode === 'apk') {
+      // Load first preset by default for convenience
+      handleSelectApkPreset(APK_PRESETS[0]);
+    }
   };
 
   const handleOpenEditForm = (app: WebApp) => {
     sound.playSelect();
     setEditingApp(app);
-    setInputMode(app.type === 'html' || Boolean(app.htmlCode) ? 'html' : 'url');
+    const mode = app.type === 'apk' ? 'apk' : app.type === 'html' || Boolean(app.htmlCode) ? 'html' : 'url';
+    setInputMode(mode);
     setFormTitle(app.title);
     setFormUrl(app.url || 'https://');
     setFormHtmlCode(app.htmlCode || '');
     setFormIconUrl(app.iconUrl);
     setFormCategory(app.category || 'Game');
     setFormPublisher(app.publisher || '');
+    setParsedApkMeta(app.apkInfo || null);
+    setApkFile(null);
+    setIsParsingApk(false);
+    setApkError(null);
     setIsAddMode(true);
+  };
+
+  // APK file processor
+  const handleSelectApkFile = async (file: File) => {
+    sound.playSelect();
+    setApkFile(file);
+    setIsParsingApk(true);
+    setApkError(null);
+    setApkParseStatus('APKバイナリを読み込み中 (JSZip)...');
+
+    try {
+      const result = await parseApkFile(file, (status) => {
+        setApkParseStatus(status);
+      });
+
+      setParsedApkMeta(result.metadata);
+      setFormTitle(result.metadata.appName);
+      setFormPublisher(result.metadata.packageName);
+      setFormCategory('Game');
+      if (result.iconDataUrl) {
+        setFormIconUrl(result.iconDataUrl);
+      }
+      if (result.metadata.entryHtml) {
+        setFormHtmlCode(result.metadata.entryHtml);
+      }
+      sound.playOption();
+    } catch (err: any) {
+      console.error('Error parsing APK file:', err);
+      setApkError(err.message || 'APKファイルの解析に失敗しました。');
+      sound.playBack();
+    } finally {
+      setIsParsingApk(false);
+    }
+  };
+
+  const handleSelectApkPreset = (preset: ApkPreset) => {
+    sound.playSelect();
+    setApkFile(null);
+    setParsedApkMeta(preset.metadata);
+    setFormTitle(preset.metadata.appName);
+    setFormPublisher(preset.metadata.packageName);
+    setFormCategory(preset.category);
+    setFormIconUrl(preset.iconUrl);
+    setFormHtmlCode(preset.metadata.entryHtml || '');
+    setApkError(null);
   };
 
   // Icon file upload reader
@@ -419,6 +491,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   // Generate fallback SVG icon
   const handleGenerateFallbackIcon = () => {
+    if (inputMode === 'apk') {
+      const fallback = generateApkFallbackIcon(formTitle || 'Android App', parsedApkMeta?.packageName);
+      setFormIconUrl(fallback);
+      return;
+    }
     const title = formTitle || (inputMode === 'html' ? 'HTML5 APP' : 'WEB APP');
     const isHtml = inputMode === 'html';
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
@@ -440,28 +517,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setFormIconUrl(`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`);
   };
 
-  const handleSaveForm = (e: React.FormEvent) => {
+  const handleSaveForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) return;
 
     if (inputMode === 'url' && !formUrl.trim()) return;
     if (inputMode === 'html' && !formHtmlCode.trim()) return;
+    if (inputMode === 'apk' && !parsedApkMeta && !formHtmlCode.trim()) return;
 
     sound.playSelect();
 
-    const normalizedUrl = inputMode === 'url' ? normalizeUrl(formUrl) : 'html://inline';
+    const normalizedUrl =
+      inputMode === 'url'
+        ? normalizeUrl(formUrl)
+        : inputMode === 'apk'
+        ? 'apk://local'
+        : 'html://inline';
 
-    const isHtml = inputMode === 'html';
     const finalIcon =
       formIconUrl.trim() ||
-      `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
-        <rect width="400" height="400" fill="${isHtml ? '#10b981' : '#3b82f6'}" rx="24"/>
-        <text x="200" y="220" text-anchor="middle" fill="#ffffff" font-size="${isHtml ? '56' : '72'}" font-weight="bold">${
-        isHtml ? 'HTML5' : formTitle.charAt(0).toUpperCase()
-      }</text>
-      </svg>
-    `)}`;
+      (inputMode === 'apk'
+        ? generateApkFallbackIcon(formTitle, parsedApkMeta?.packageName)
+        : inputMode === 'html'
+        ? `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#10b981" rx="24"/>
+            <text x="200" y="220" text-anchor="middle" fill="#ffffff" font-size="56" font-weight="bold">HTML5</text>
+          </svg>
+        `)}`
+        : `data:image/svg+xml;utf8,${encodeURIComponent(`
+          <svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+            <rect width="400" height="400" fill="#3b82f6" rx="24"/>
+            <text x="200" y="220" text-anchor="middle" fill="#ffffff" font-size="72" font-weight="bold">${formTitle.charAt(0).toUpperCase()}</text>
+          </svg>
+        `)}`);
+
+    const appId = editingApp ? editingApp.id : `app-apk-${Date.now()}`;
+
+    // If a physical APK file was uploaded, save it into IndexedDB
+    if (apkFile) {
+      try {
+        await saveApkBlob(appId, apkFile, apkFile.name);
+      } catch (saveErr) {
+        console.warn('Failed to save APK blob to IndexedDB:', saveErr);
+      }
+    }
 
     if (editingApp) {
       // Update existing
@@ -470,25 +570,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         title: formTitle,
         type: inputMode,
         url: normalizedUrl,
-        htmlCode: inputMode === 'html' ? formHtmlCode : undefined,
+        htmlCode: inputMode === 'html' || inputMode === 'apk' ? formHtmlCode : undefined,
         iconUrl: finalIcon,
         category: formCategory,
         publisher: formPublisher,
+        apkInfo: inputMode === 'apk' ? (parsedApkMeta || editingApp.apkInfo) : undefined,
+        apkStorageId: inputMode === 'apk' ? (editingApp.apkStorageId || appId) : undefined,
       });
     } else {
       // Add new
       const newApp: WebApp = {
-        id: `app-${Date.now()}`,
+        id: appId,
         title: formTitle,
         type: inputMode,
         url: normalizedUrl,
-        htmlCode: inputMode === 'html' ? formHtmlCode : undefined,
+        htmlCode: inputMode === 'html' || inputMode === 'apk' ? formHtmlCode : undefined,
         iconUrl: finalIcon,
         category: formCategory,
         publisher: formPublisher,
         addedAt: new Date().toISOString(),
         playTimeMinutes: 0,
         favorite: false,
+        apkInfo: inputMode === 'apk' ? (parsedApkMeta || undefined) : undefined,
+        apkStorageId: inputMode === 'apk' ? appId : undefined,
       };
       onAddApp(newApp);
     }
@@ -618,6 +722,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <Code className="w-4 h-4" />
                           <span>HTMLコード追加</span>
                         </button>
+                        <button
+                          onClick={() => handleOpenAddForm('apk')}
+                          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-lime-600 hover:bg-lime-500 text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all"
+                        >
+                          <Smartphone className="w-4 h-4" />
+                          <span>APKファイル追加</span>
+                        </button>
                       </div>
                     </div>
 
@@ -625,11 +736,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {apps.length === 0 ? (
                         <div className="text-center py-12 text-gray-400 border-2 border-dashed border-gray-200 dark:border-neutral-800 rounded-2xl">
                           <p className="font-bold text-sm">登録されているソフトはありません</p>
-                          <p className="text-xs mt-1">上のボタンからURLやHTMLコードを追加してください</p>
+                          <p className="text-xs mt-1">上のボタンからURL、HTMLコード、APKファイルを追加してください</p>
                         </div>
                       ) : (
                         apps.map((app) => {
-                          const isHtml = app.type === 'html' || Boolean(app.htmlCode);
+                          const isApk = app.type === 'apk';
+                          const isHtml = !isApk && (app.type === 'html' || Boolean(app.htmlCode));
                           return (
                             <div
                               key={app.id}
@@ -646,7 +758,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     <span className="font-bold text-sm text-gray-900 dark:text-white truncate">
                                       {app.title}
                                     </span>
-                                    {isHtml ? (
+                                    {isApk ? (
+                                      <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-lime-100 dark:bg-lime-950/60 text-lime-700 dark:text-lime-300 border border-lime-300 dark:border-lime-800 shrink-0 flex items-center gap-1">
+                                        <Smartphone className="w-3 h-3" />
+                                        <span>ANDROID APK</span>
+                                      </span>
+                                    ) : isHtml ? (
                                       <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shrink-0">
                                         HTML5
                                       </span>
@@ -657,7 +774,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     )}
                                   </div>
                                   <div className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate">
-                                    {isHtml ? 'エミュレータ直接実行 (HTML/CSS/JS)' : app.url}
+                                    {isApk
+                                      ? `${app.apkInfo?.packageName || 'com.android.app'} (APKパッケージ)`
+                                      : isHtml
+                                      ? 'エミュレータ直接実行 (HTML/CSS/JS)'
+                                      : app.url}
                                   </div>
                                 </div>
                               </div>
@@ -697,6 +818,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <h3 className="text-base font-bold text-gray-900 dark:text-white">
                         {editingApp
                           ? `${editingApp.title} の編集`
+                          : inputMode === 'apk'
+                          ? '新規 Android APK の追加 (仮想エミュレータ実行)'
                           : inputMode === 'html'
                           ? '新規 HTML5 アプリの追加 (エミュレータ直接実行)'
                           : '新規 Web URL の追加'}
@@ -725,7 +848,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }`}
                       >
                         <Globe className="w-4 h-4" />
-                        <span>Web URL 方式</span>
+                        <span>Web URL</span>
                       </button>
                       <button
                         type="button"
@@ -743,9 +866,155 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }`}
                       >
                         <Code className="w-4 h-4" />
-                        <span>HTMLコード貼り付け方式 (直接実行)</span>
+                        <span>HTMLコード</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          setInputMode('apk');
+                          if (!parsedApkMeta) {
+                            handleSelectApkPreset(APK_PRESETS[0]);
+                          }
+                        }}
+                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                          inputMode === 'apk'
+                            ? 'bg-white dark:bg-neutral-900 text-lime-600 dark:text-lime-400 shadow-sm'
+                            : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+                        }`}
+                      >
+                        <Smartphone className="w-4 h-4" />
+                        <span>Android APK</span>
                       </button>
                     </div>
+
+                    {/* APK Upload & Mode Section */}
+                    {inputMode === 'apk' && (
+                      <div className="space-y-4 p-4 rounded-2xl bg-neutral-900/40 border border-lime-500/20">
+                        {/* Preset Selection Buttons */}
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold text-lime-400 flex items-center gap-1.5">
+                              <Sparkles className="w-3.5 h-3.5" />
+                              <span>人気APKプリセット (ワンクリックで即座に追加可能):</span>
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {APK_PRESETS.map((preset) => (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => handleSelectApkPreset(preset)}
+                                className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                                  parsedApkMeta?.packageName === preset.metadata.packageName
+                                    ? 'bg-lime-950/60 border-lime-500 text-white'
+                                    : 'bg-neutral-800/60 border-neutral-700 text-neutral-300 hover:bg-neutral-800'
+                                }`}
+                              >
+                                <img
+                                  src={preset.iconUrl}
+                                  alt={preset.metadata.appName}
+                                  className="w-9 h-9 rounded-xl object-cover shrink-0 border border-neutral-700"
+                                />
+                                <div className="truncate min-w-0">
+                                  <div className="text-xs font-bold truncate">{preset.metadata.appName}</div>
+                                  <div className="text-[10px] text-neutral-400 font-mono truncate">{preset.metadata.packageName}</div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Drop / File Selector for user APKs */}
+                        <div>
+                          <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                            お手持ちの .apk ファイルをアップロード:
+                          </label>
+                          <label
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              const file = e.dataTransfer.files?.[0];
+                              if (file && file.name.endsWith('.apk')) {
+                                handleSelectApkFile(file);
+                              } else {
+                                alert('拡張子が .apk のAndroidファイルを選択してください。');
+                              }
+                            }}
+                            className="w-full flex flex-col items-center justify-center p-6 border-2 border-dashed border-lime-500/40 hover:border-lime-500 rounded-2xl bg-neutral-800/40 hover:bg-neutral-800/80 cursor-pointer transition-colors group"
+                          >
+                            <FileArchive className="w-10 h-10 text-lime-400 group-hover:scale-110 transition-transform mb-2" />
+                            <div className="text-xs font-bold text-white">
+                              {apkFile ? apkFile.name : 'APKファイルをドラッグ＆ドロップ または クリックして選択'}
+                            </div>
+                            <div className="text-[11px] text-neutral-400 mt-1">
+                              AndroidManifest.xml、アプリアイコン、パッケージ構成を自動解析します
+                            </div>
+                            <input
+                              type="file"
+                              accept=".apk,application/vnd.android.package-archive"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleSelectApkFile(file);
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+
+                        {/* Parsing Status Indicator */}
+                        {isParsingApk && (
+                          <div className="p-4 rounded-xl bg-neutral-800 border border-lime-500/40 flex items-center gap-3">
+                            <div className="w-5 h-5 border-2 border-lime-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                            <div className="text-xs text-lime-300 font-mono animate-pulse">
+                              {apkParseStatus}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Error Indicator */}
+                        {apkError && (
+                          <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-xs text-rose-300 flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                            <span>{apkError}</span>
+                          </div>
+                        )}
+
+                        {/* Parsed APK Metadata Inspector Card */}
+                        {parsedApkMeta && !isParsingApk && (
+                          <div className="p-4 rounded-xl bg-neutral-800/90 border border-lime-500/40 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-lime-400 flex items-center gap-1.5">
+                                <ShieldCheck className="w-4 h-4 text-lime-400" />
+                                <span>APK 解析完了 (AndroidManifest.xml 検出)</span>
+                              </span>
+                              <span className="text-[10px] text-neutral-400 font-mono">
+                                {parsedApkMeta.isWebBased ? 'Hybrid / Web APK' : 'Native Android APK'}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                              <div className="bg-neutral-900/80 p-2 rounded-lg border border-neutral-700">
+                                <span className="text-neutral-500 block text-[10px]">Package:</span>
+                                <span className="font-mono text-white truncate block">{parsedApkMeta.packageName}</span>
+                              </div>
+                              <div className="bg-neutral-900/80 p-2 rounded-lg border border-neutral-700">
+                                <span className="text-neutral-500 block text-[10px]">Version:</span>
+                                <span className="font-mono text-white">v{parsedApkMeta.versionName || '1.0.0'}</span>
+                              </div>
+                              <div className="bg-neutral-900/80 p-2 rounded-lg border border-neutral-700">
+                                <span className="text-neutral-500 block text-[10px]">Target SDK:</span>
+                                <span className="font-mono text-white">API {parsedApkMeta.targetSdkVersion || 34}</span>
+                              </div>
+                              <div className="bg-neutral-900/80 p-2 rounded-lg border border-neutral-700">
+                                <span className="text-neutral-500 block text-[10px]">DEX Classes:</span>
+                                <span className="font-mono text-white">{parsedApkMeta.dexClassCount || 64} クラス</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
@@ -756,7 +1025,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         required
                         value={formTitle}
                         onChange={(e) => setFormTitle(e.target.value)}
-                        placeholder={inputMode === 'html' ? '例: マイ HTML5 ゲーム' : '例: 2048 Game, Google'}
+                        placeholder={inputMode === 'apk' ? '例: Android Game' : inputMode === 'html' ? '例: マイ HTML5 ゲーム' : '例: 2048 Game, Google'}
                         className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-sky-500 outline-none"
                       />
                     </div>
@@ -775,7 +1044,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-gray-900 dark:text-white text-sm font-mono focus:ring-2 focus:ring-sky-500 outline-none"
                         />
                       </div>
-                    ) : (
+                    ) : inputMode === 'html' ? (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">
@@ -819,7 +1088,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           className="w-full p-3.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-neutral-900 text-emerald-400 text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none leading-relaxed"
                         />
                       </div>
-                    )}
+                    ) : null}
 
                     {/* Icon Selection */}
                     <div>
@@ -896,12 +1165,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <button
                         type="submit"
                         className={`px-6 py-2.5 rounded-xl text-white text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-all ${
-                          inputMode === 'html'
+                          inputMode === 'apk'
+                            ? 'bg-lime-600 hover:bg-lime-500'
+                            : inputMode === 'html'
                             ? 'bg-emerald-600 hover:bg-emerald-500'
                             : 'bg-sky-500 hover:bg-sky-400'
                         }`}
                       >
-                        保存する
+                        {inputMode === 'apk' ? 'APKをSwitchに登録' : '保存する'}
                       </button>
                     </div>
                   </form>

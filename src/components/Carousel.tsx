@@ -212,16 +212,37 @@ export const Carousel: React.FC<CarouselProps> = ({
                   )}
 
                   {/* Category Pill on Tile */}
-                  <div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-md border border-white/20">
-                    {app.category || 'Web App'}
+                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
+                    {app.type === 'apk' ? (
+                      <span className="bg-lime-500 text-black text-[10px] font-black px-2 py-0.5 rounded-md shadow flex items-center gap-1">
+                        <span>APK</span>
+                      </span>
+                    ) : app.type === 'html' || Boolean(app.htmlCode) ? (
+                      <span className="bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">
+                        HTML5
+                      </span>
+                    ) : null}
+                    <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-md border border-white/20">
+                      {app.category || (app.type === 'apk' ? 'Android' : 'Web App')}
+                    </span>
                   </div>
                 </div>
 
                 {/* Subtitle / Domain Label for Selected Tile */}
                 {isSelected && (
                   <div className="absolute -bottom-7 left-0 right-0 text-center">
-                    <span className="text-[11px] font-mono text-gray-600 dark:text-gray-300 bg-white/90 dark:bg-neutral-900/90 px-2.5 py-0.5 rounded-full border border-gray-200 dark:border-neutral-700 backdrop-blur-sm shadow-sm truncate max-w-[180px] inline-block">
-                      {new URL(app.url).hostname}
+                    <span className="text-[11px] font-mono text-gray-600 dark:text-gray-300 bg-white/90 dark:bg-neutral-900/90 px-2.5 py-0.5 rounded-full border border-gray-200 dark:border-neutral-700 backdrop-blur-sm shadow-sm truncate max-w-[200px] inline-block">
+                      {app.type === 'apk'
+                        ? app.apkInfo?.packageName || 'Android APK'
+                        : app.type === 'html' || Boolean(app.htmlCode)
+                        ? 'HTML5 Inline App'
+                        : (() => {
+                            try {
+                              return new URL(app.url).hostname;
+                            } catch {
+                              return app.url;
+                            }
+                          })()}
                     </span>
                   </div>
                 )}

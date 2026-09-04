@@ -1,7 +1,8 @@
 import React from 'react';
 import { WebApp } from '../types';
 import { sound } from '../utils/sound';
-import { X, ShoppingBag, Plus, Check, Star, ExternalLink } from 'lucide-react';
+import { APK_PRESETS } from '../utils/apkParser';
+import { X, ShoppingBag, Plus, Check, Smartphone, Sparkles } from 'lucide-react';
 
 interface StoreModalProps {
   isOpen: boolean;
@@ -100,12 +101,105 @@ export const StoreModal: React.FC<StoreModalProps> = ({
         </div>
 
         {/* Catalog */}
-        <div className="flex-1 p-6 overflow-y-auto space-y-4">
-          <h3 className="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">
-            おすすめのフリーWebソフト
-          </h3>
+        <div className="flex-1 p-6 overflow-y-auto space-y-6">
+          {/* Featured Android APK Section */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                <Smartphone className="w-4 h-4 text-lime-500" />
+                <span>Android APK 注目アプリ (Switch仮想実行)</span>
+              </h3>
+              <span className="text-[11px] font-bold text-lime-600 dark:text-lime-400 bg-lime-500/10 px-2 py-0.5 rounded-full border border-lime-500/20">
+                APKエミュレータ対応
+              </span>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {APK_PRESETS.map((apkPreset) => {
+                const installed = installedApps.some(
+                  (a) => a.type === 'apk' && a.apkInfo?.packageName === apkPreset.metadata.packageName
+                );
+                return (
+                  <div
+                    key={apkPreset.id}
+                    className="flex flex-col justify-between p-3.5 rounded-2xl bg-neutral-900/50 dark:bg-neutral-800/80 border border-lime-500/30 hover:border-lime-400 transition-all group"
+                  >
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={apkPreset.iconUrl}
+                        alt={apkPreset.metadata.appName}
+                        className="w-12 h-12 rounded-xl object-cover shrink-0 border border-neutral-700 shadow"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-lime-500 text-black">
+                            APK
+                          </span>
+                          <span className="text-[10px] text-neutral-400 font-mono">
+                            API {apkPreset.metadata.targetSdkVersion}
+                          </span>
+                        </div>
+                        <h4 className="font-extrabold text-xs text-white mt-1 truncate">
+                          {apkPreset.metadata.appName}
+                        </h4>
+                        <p className="text-[10px] text-neutral-400 font-mono truncate">
+                          {apkPreset.metadata.packageName}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-neutral-300 mt-2 line-clamp-2 leading-tight">
+                      {apkPreset.description}
+                    </p>
+
+                    <div className="mt-3 pt-2 border-t border-neutral-700/60 flex items-center justify-between">
+                      <span className="text-[10px] text-neutral-400">
+                        {apkPreset.metadata.dexClassCount} classes
+                      </span>
+                      {installed ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-lime-400">
+                          <Check className="w-3.5 h-3.5" />
+                          <span>インストール済</span>
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            sound.playSelect();
+                            const newApp: WebApp = {
+                              id: `apk-app-${Date.now()}-${apkPreset.id}`,
+                              title: apkPreset.metadata.appName,
+                              url: `apk://${apkPreset.metadata.packageName}`,
+                              iconUrl: apkPreset.iconUrl,
+                              category: apkPreset.category,
+                              publisher: apkPreset.publisher,
+                              addedAt: new Date().toISOString(),
+                              playTimeMinutes: 0,
+                              favorite: false,
+                              type: 'apk',
+                              apkInfo: apkPreset.metadata,
+                            };
+                            onAddApp(newApp);
+                          }}
+                          className="flex items-center gap-1 px-3 py-1 rounded-full bg-lime-500 hover:bg-lime-400 text-black text-[11px] font-bold shadow hover:scale-105 active:scale-95 transition-all"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>インストール</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Web Apps Section */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">
+              おすすめのフリーWebソフト
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {STORE_RECOMMENDATIONS.map((item, idx) => {
               const installed = isInstalled(item.url);
               return (
@@ -160,6 +254,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 </div>
               );
             })}
+            </div>
           </div>
         </div>
       </div>

@@ -152,7 +152,8 @@ export const getStoredApps = (): WebApp[] => {
         a.title &&
         ((a.url && a.url.trim().length > 0) ||
           (a.htmlCode && a.htmlCode.trim().length > 0) ||
-          a.type === 'html')
+          a.type === 'html' ||
+          a.type === 'apk')
     );
     const defaultIds = [
       'app-google',
