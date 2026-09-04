@@ -16,6 +16,7 @@ import {
   X,
   Share2,
   Smartphone,
+  Cloud,
 } from 'lucide-react';
 
 interface CarouselProps {
@@ -359,13 +360,27 @@ export const Carousel: React.FC<CarouselProps> = ({
               sound.playSelect();
               onLaunchApp(selectedApp);
             }}
-            className="group relative inline-flex items-center gap-3 px-8 py-3.5 rounded-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-extrabold text-base shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40 hover:scale-105 active:scale-95 transition-all duration-150 ring-2 ring-white/20"
+            className={`group relative inline-flex items-center gap-3 px-8 py-3.5 rounded-full text-white font-extrabold text-base shadow-lg hover:scale-105 active:scale-95 transition-all duration-150 ring-2 ring-white/20 ${
+              selectedApp.type === 'apk'
+                ? 'bg-gradient-to-r from-lime-500 to-emerald-600 shadow-lime-500/25 hover:shadow-lime-500/40 text-black'
+                : 'bg-gradient-to-r from-sky-500 to-blue-600 shadow-sky-500/25 hover:shadow-sky-500/40 text-white'
+            }`}
           >
-            <div className="w-6 h-6 rounded-full bg-white text-sky-600 flex items-center justify-center text-xs font-black shadow-inner">
+            <div
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shadow-inner ${
+                selectedApp.type === 'apk' ? 'bg-black text-lime-400' : 'bg-white text-sky-600'
+              }`}
+            >
               A
             </div>
-            <span>はじめる (Start)</span>
-            <Play className="w-5 h-5 fill-white" />
+            <span>
+              {selectedApp.type === 'apk' ? 'クラウドではじめる (Cloud Start)' : 'はじめる (Start)'}
+            </span>
+            {selectedApp.type === 'apk' ? (
+              <Cloud className="w-5 h-5 fill-current" />
+            ) : (
+              <Play className="w-5 h-5 fill-white" />
+            )}
           </button>
 
           {/* + Button - Software Options */}
@@ -383,16 +398,27 @@ export const Carousel: React.FC<CarouselProps> = ({
             <span>オプション</span>
           </button>
 
-          {/* Direct External Tab Button */}
-          <a
-            href={selectedApp.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-3 rounded-full bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-gray-300 transition-all hover:scale-105"
-            title="別タブで開く (Open in new tab)"
-          >
-            <ExternalLink className="w-5 h-5" />
-          </a>
+          {/* APK Cloud Badge or Web Direct Tab Button */}
+          {selectedApp.type === 'apk' ? (
+            <div
+              className="px-4 py-2.5 rounded-full bg-lime-500/15 border border-lime-500/30 text-lime-600 dark:text-lime-400 font-bold text-xs flex items-center gap-2 shadow-sm"
+              title="クラウド仮想Androidマシンで直接実行（新しいタブは開きません）"
+            >
+              <span className="w-2 h-2 rounded-full bg-lime-500 animate-ping" />
+              <Cloud className="w-4 h-4 text-lime-500" />
+              <span>クラウド仮想Android対応</span>
+            </div>
+          ) : selectedApp.url ? (
+            <a
+              href={selectedApp.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-3 rounded-full bg-gray-100 dark:bg-neutral-800 hover:bg-gray-200 dark:hover:bg-neutral-700 text-gray-600 dark:text-gray-300 transition-all hover:scale-105"
+              title="別タブで開く (Open in new tab)"
+            >
+              <ExternalLink className="w-5 h-5" />
+            </a>
+          ) : null}
         </div>
       )}
 
@@ -442,11 +468,23 @@ export const Carousel: React.FC<CarouselProps> = ({
                   onLaunchApp(optionsApp);
                   setOptionsApp(null);
                 }}
-                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-bold text-sm transition-all border border-sky-200 dark:border-sky-800/50"
+                className={`w-full flex items-center justify-between p-3.5 rounded-2xl font-bold text-sm transition-all border ${
+                  optionsApp.type === 'apk'
+                    ? 'bg-lime-50 dark:bg-lime-950/40 hover:bg-lime-100 dark:hover:bg-lime-900/60 text-lime-800 dark:text-lime-300 border-lime-200 dark:border-lime-800/50'
+                    : 'bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/50'
+                }`}
               >
                 <div className="flex items-center gap-3">
-                  <Play className="w-4 h-4" />
-                  <span>ソフトを起動する</span>
+                  {optionsApp.type === 'apk' ? (
+                    <Cloud className="w-4 h-4 text-lime-500" />
+                  ) : (
+                    <Play className="w-4 h-4" />
+                  )}
+                  <span>
+                    {optionsApp.type === 'apk'
+                      ? 'クラウド仮想Androidで起動する'
+                      : 'ソフトを起動する'}
+                  </span>
                 </div>
                 <span className="text-xs font-mono">Ⓑ / Ⓐ</span>
               </button>
@@ -467,20 +505,22 @@ export const Carousel: React.FC<CarouselProps> = ({
                 <span className="text-xs font-mono">Ⓧ</span>
               </button>
 
-              {/* Open in New Tab */}
-              <a
-                href={optionsApp.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => sound.playClick()}
-                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 dark:bg-neutral-800/60 hover:bg-gray-100 dark:hover:bg-neutral-800 font-bold text-sm transition-all border border-gray-200 dark:border-neutral-700/60"
-              >
-                <div className="flex items-center gap-3">
-                  <ExternalLink className="w-4 h-4 text-indigo-500" />
-                  <span>ブラウザの別タブで直接開く</span>
-                </div>
-                <span className="text-xs text-gray-400">外部</span>
-              </a>
+              {/* Open in New Tab for Web Apps ONLY */}
+              {optionsApp.type !== 'apk' && optionsApp.url && (
+                <a
+                  href={optionsApp.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => sound.playClick()}
+                  className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 dark:bg-neutral-800/60 hover:bg-gray-100 dark:hover:bg-neutral-800 font-bold text-sm transition-all border border-gray-200 dark:border-neutral-700/60"
+                >
+                  <div className="flex items-center gap-3">
+                    <ExternalLink className="w-4 h-4 text-indigo-500" />
+                    <span>ブラウザの別タブで直接開く</span>
+                  </div>
+                  <span className="text-xs text-gray-400">外部</span>
+                </a>
+              )}
 
               {/* Delete App */}
               {onDeleteApp && (

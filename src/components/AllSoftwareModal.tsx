@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { WebApp } from '../types';
 import { sound } from '../utils/sound';
-import { X, Search, Grid, Star, Clock, Plus, ExternalLink, Smartphone } from 'lucide-react';
+import { X, Search, Grid, Star, Clock, Plus, ExternalLink, Smartphone, Cloud } from 'lucide-react';
 
 interface AllSoftwareModalProps {
   isOpen: boolean;
@@ -134,8 +134,9 @@ export const AllSoftwareModal: React.FC<AllSoftwareModalProps> = ({
                       </div>
                     )}
                     {app.type === 'apk' ? (
-                      <div className="absolute bottom-2 left-2 bg-lime-500 text-black font-black text-[9px] px-1.5 py-0.5 rounded shadow">
-                        APK
+                      <div className="absolute bottom-2 left-2 bg-lime-500 text-black font-black text-[9px] px-1.5 py-0.5 rounded shadow flex items-center gap-1">
+                        <Cloud className="w-2.5 h-2.5" />
+                        <span>クラウド</span>
                       </div>
                     ) : app.type === 'html' || Boolean(app.htmlCode) ? (
                       <div className="absolute bottom-2 left-2 bg-emerald-500 text-white font-black text-[9px] px-1.5 py-0.5 rounded shadow">

@@ -190,13 +190,9 @@ export default function App() {
     handleUpdateApps(updated);
   };
 
-  // Launch app in a new tab
+  // Launch app in Cloud Virtual Android VM / In-App Player (Never open in new tab for APK)
   const handleLaunchApp = (app: WebApp) => {
     sound.playSelect();
-    const targetUrl = normalizeUrl(app.url);
-    if (targetUrl) {
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    }
     // Update play history
     const updated = apps.map((a) =>
       a.id === app.id
@@ -208,6 +204,9 @@ export default function App() {
         : a
     );
     handleUpdateApps(updated);
+
+    // Launch inside in-app player (Cloud Virtual Machine for APK, Switch Player for others)
+    setActivePlayingApp(app);
   };
 
   // Close app viewer and save play time
