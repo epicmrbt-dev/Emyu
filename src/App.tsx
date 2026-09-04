@@ -45,6 +45,8 @@ import { SleepScreen } from './components/SleepScreen';
 import { AllSoftwareModal } from './components/AllSoftwareModal';
 import { JoyConFrame } from './components/JoyConFrame';
 import { QuickSettingsOverlay } from './components/QuickSettingsOverlay';
+import { ApkInstallModal } from './components/ApkInstallModal';
+import { Smartphone } from 'lucide-react';
 
 export default function App() {
   // Application state loaded from localStorage
@@ -71,6 +73,9 @@ export default function App() {
   const [isSleepOpen, setIsSleepOpen] = useState<boolean>(true);
   const [isAllSoftwareOpen, setIsAllSoftwareOpen] = useState<boolean>(false);
   const [isQuickSettingsOpen, setIsQuickSettingsOpen] = useState<boolean>(false);
+  const [isApkInstallOpen, setIsApkInstallOpen] = useState<boolean>(false);
+  const [pendingApkFile, setPendingApkFile] = useState<File | null>(null);
+  const [isDraggingApkOverScreen, setIsDraggingApkOverScreen] = useState<boolean>(false);
 
   // Sync settings with Sound synthesizer
   useEffect(() => {
@@ -112,6 +117,42 @@ export default function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSleepOpen]);
+
+  // Global drag-and-drop listener for APK files anywhere on screen
+  useEffect(() => {
+    const handleDragOver = (e: DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer?.types?.includes('Files')) {
+        setIsDraggingApkOverScreen(true);
+      }
+    };
+
+    const handleDragLeave = (e: DragEvent) => {
+      if (e.relatedTarget === null || (e.clientX === 0 && e.clientY === 0)) {
+        setIsDraggingApkOverScreen(false);
+      }
+    };
+
+    const handleDrop = (e: DragEvent) => {
+      e.preventDefault();
+      setIsDraggingApkOverScreen(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (file && (file.name.toLowerCase().endsWith('.apk') || file.type.includes('package-archive'))) {
+        sound.playCartridge();
+        setPendingApkFile(file);
+        setIsApkInstallOpen(true);
+      }
+    };
+
+    window.addEventListener('dragover', handleDragOver);
+    window.addEventListener('dragleave', handleDragLeave);
+    window.addEventListener('drop', handleDrop);
+    return () => {
+      window.removeEventListener('dragover', handleDragOver);
+      window.removeEventListener('dragleave', handleDragLeave);
+      window.removeEventListener('drop', handleDrop);
+    };
+  }, []);
 
   // Save changes to localStorage
   const handleUpdateApps = (newApps: WebApp[]) => {
@@ -313,6 +354,7 @@ export default function App() {
           onOpenControllers={() => setIsControllersOpen(true)}
           onToggleConsoleFrame={handleToggleConsoleFrame}
           onOpenQuickSettings={() => setIsQuickSettingsOpen(true)}
+          onOpenApkModal={() => setIsApkInstallOpen(true)}
           selectedAppTitle={currentSelectedApp?.title}
         />
 
@@ -323,6 +365,7 @@ export default function App() {
           onSelectIndex={(idx) => setSelectedIndex(idx)}
           onLaunchApp={handleLaunchApp}
           onOpenAddModal={() => setIsSettingsOpen(true)}
+          onOpenApkModal={() => setIsApkInstallOpen(true)}
           onOpenAllSoftware={() => setIsAllSoftwareOpen(true)}
           onToggleFavorite={handleToggleFavoriteApp}
         />
@@ -366,6 +409,32 @@ export default function App() {
             setIsSleepOpen(true);
           }}
         />
+
+        {/* Dedicated APK Install & Registration Modal */}
+        <ApkInstallModal
+          isOpen={isApkInstallOpen}
+          onClose={() => {
+            setIsApkInstallOpen(false);
+            setPendingApkFile(null);
+          }}
+          onAddApp={handleAddApp}
+          initialFile={pendingApkFile}
+        />
+
+        {/* Drag and Drop APK Fullscreen Overlay */}
+        {isDraggingApkOverScreen && (
+          <div className="fixed inset-0 z-50 bg-lime-950/85 backdrop-blur-md border-8 border-dashed border-lime-400 flex flex-col items-center justify-center p-8 pointer-events-none animate-pulse select-none">
+            <div className="w-24 h-24 rounded-3xl bg-lime-500 text-black flex items-center justify-center shadow-2xl mb-4 scale-110">
+              <Smartphone className="w-12 h-12" />
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-wide">
+              APKファイルをドロップして登録！
+            </h2>
+            <p className="text-lime-300 text-sm mt-2 font-bold">
+              Nintendo Switch の登録済みソフトに直接インストールします
+            </p>
+          </div>
+        )}
 
         {/* Modals */}
         <SettingsModal
@@ -431,6 +500,10 @@ export default function App() {
           onOpenAddModal={() => {
             setIsAllSoftwareOpen(false);
             setIsSettingsOpen(true);
+          }}
+          onOpenApkModal={() => {
+            setIsAllSoftwareOpen(false);
+            setIsApkInstallOpen(true);
           }}
         />
       </div>

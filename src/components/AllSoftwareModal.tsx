@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { WebApp } from '../types';
 import { sound } from '../utils/sound';
-import { X, Search, Grid, Star, Clock, Plus, ExternalLink } from 'lucide-react';
+import { X, Search, Grid, Star, Clock, Plus, ExternalLink, Smartphone } from 'lucide-react';
 
 interface AllSoftwareModalProps {
   isOpen: boolean;
@@ -9,6 +9,7 @@ interface AllSoftwareModalProps {
   apps: WebApp[];
   onLaunchApp: (app: WebApp) => void;
   onOpenAddModal: () => void;
+  onOpenApkModal?: () => void;
 }
 
 export const AllSoftwareModal: React.FC<AllSoftwareModalProps> = ({
@@ -17,6 +18,7 @@ export const AllSoftwareModal: React.FC<AllSoftwareModalProps> = ({
   apps,
   onLaunchApp,
   onOpenAddModal,
+  onOpenApkModal,
 }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -84,6 +86,19 @@ export const AllSoftwareModal: React.FC<AllSoftwareModalProps> = ({
                 {cat}
               </button>
             ))}
+
+            {onOpenApkModal && (
+              <button
+                onClick={() => {
+                  sound.playSelect();
+                  onOpenApkModal();
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-lime-500 text-black text-xs font-black hover:bg-lime-400 whitespace-nowrap shadow-sm transition-transform hover:scale-105"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>APK登録</span>
+              </button>
+            )}
 
             <button
               onClick={() => {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserProfile, AppSettings } from '../types';
 import { sound } from '../utils/sound';
-import { Wifi, Battery, BatteryCharging, Gamepad2, Moon, Sliders, Sparkles } from 'lucide-react';
+import { Wifi, Battery, BatteryCharging, Gamepad2, Moon, Sliders, Sparkles, Smartphone } from 'lucide-react';
 
 interface HeaderProps {
   profile: UserProfile;
@@ -12,6 +12,7 @@ interface HeaderProps {
   onOpenControllers: () => void;
   onToggleConsoleFrame: () => void;
   onOpenQuickSettings?: () => void;
+  onOpenApkModal?: () => void;
   selectedAppTitle?: string;
 }
 
@@ -24,6 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenControllers,
   onToggleConsoleFrame,
   onOpenQuickSettings,
+  onOpenApkModal,
   selectedAppTitle,
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
@@ -110,7 +112,22 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Right: Mode Toggle, Quick Settings, Wi-Fi, Battery, Clock, Sleep */}
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-2.5 sm:gap-4">
+        {/* APK Register Button */}
+        {onOpenApkModal && (
+          <button
+            onClick={() => {
+              sound.playSelect();
+              onOpenApkModal();
+            }}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-lime-500 hover:bg-lime-400 text-black shadow-sm transition-all hover:scale-105 active:scale-95"
+            title="Android APK を登録済みソフトに追加"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline text-[11px]">APK登録</span>
+          </button>
+        )}
+
         {/* Switch Console Frame Mode Toggle */}
         <button
           onClick={() => {

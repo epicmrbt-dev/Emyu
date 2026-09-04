@@ -15,6 +15,7 @@ import {
   Disc,
   X,
   Share2,
+  Smartphone,
 } from 'lucide-react';
 
 interface CarouselProps {
@@ -23,6 +24,7 @@ interface CarouselProps {
   onSelectIndex: (index: number) => void;
   onLaunchApp: (app: WebApp) => void;
   onOpenAddModal: () => void;
+  onOpenApkModal: () => void;
   onOpenAllSoftware: () => void;
   onToggleFavorite: (appId: string) => void;
   onDeleteApp?: (appId: string) => void;
@@ -35,6 +37,7 @@ export const Carousel: React.FC<CarouselProps> = ({
   onSelectIndex,
   onLaunchApp,
   onOpenAddModal,
+  onOpenApkModal,
   onOpenAllSoftware,
   onToggleFavorite,
   onDeleteApp,
@@ -158,7 +161,36 @@ export const Carousel: React.FC<CarouselProps> = ({
             </div>
           </>
         ) : (
-          <h2 className="text-xl font-bold text-gray-400">Web Appを選択してください</h2>
+          <div className="flex flex-col items-center gap-2">
+            <h2 className="text-lg sm:text-2xl font-black text-gray-800 dark:text-gray-200">
+              登録されているソフトがありません
+            </h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md">
+              APKファイルを直接画面にドラッグ＆ドロップするか、ボタンから登録できます
+            </p>
+            <div className="flex items-center gap-2 mt-1">
+              <button
+                onClick={() => {
+                  sound.playSelect();
+                  onOpenApkModal();
+                }}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-lime-500 hover:bg-lime-400 text-black font-black text-xs shadow-md transition-all hover:scale-105 active:scale-95"
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>APKファイルを登録する</span>
+              </button>
+              <button
+                onClick={() => {
+                  sound.playSelect();
+                  onOpenAddModal();
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs shadow-md transition-all hover:scale-105 active:scale-95"
+              >
+                <Plus className="w-4 h-4" />
+                <span>URLを追加</span>
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
@@ -249,6 +281,31 @@ export const Carousel: React.FC<CarouselProps> = ({
               </div>
             );
           })}
+
+          {/* Add New APK Tile */}
+          <div
+            id="add-apk-tile"
+            onClick={() => {
+              sound.playSelect();
+              onOpenApkModal();
+            }}
+            className="flex-shrink-0 cursor-pointer transition-all duration-200 scale-90 opacity-85 hover:opacity-100 hover:scale-95 rounded-2xl"
+            title="Android APKを登録する"
+          >
+            <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-lime-500/10 dark:bg-lime-950/40 border-2 border-dashed border-lime-500/50 hover:border-lime-400 flex flex-col items-center justify-center gap-3 transition-colors shadow-sm group">
+              <div className="w-14 h-14 rounded-full bg-lime-500 text-black flex items-center justify-center group-hover:scale-110 transition-transform shadow-md">
+                <Smartphone className="w-7 h-7" />
+              </div>
+              <div className="text-center px-2">
+                <span className="text-xs font-black text-lime-700 dark:text-lime-300 block group-hover:text-lime-500">
+                  APKを登録
+                </span>
+                <span className="text-[10px] text-gray-500 dark:text-gray-400 font-mono">
+                  Androidソフト
+                </span>
+              </div>
+            </div>
+          </div>
 
           {/* Add New URL Tile */}
           <div
