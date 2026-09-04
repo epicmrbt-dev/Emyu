@@ -925,34 +925,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           </div>
                         </div>
 
-                        {/* Drop / File Selector for user APKs */}
+                        {/* Drop / File Selector for user APKs / XAPKs */}
                         <div>
                           <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                            お手持ちの .apk ファイルをアップロード:
+                            お手持ちの .apk / .xapk ファイルをアップロード:
                           </label>
                           <label
                             onDragOver={(e) => e.preventDefault()}
                             onDrop={(e) => {
                               e.preventDefault();
                               const file = e.dataTransfer.files?.[0];
-                              if (file && file.name.endsWith('.apk')) {
+                              if (
+                                file &&
+                                (file.name.toLowerCase().endsWith('.apk') ||
+                                  file.name.toLowerCase().endsWith('.xapk') ||
+                                  file.type.includes('package-archive'))
+                              ) {
                                 handleSelectApkFile(file);
                               } else {
-                                alert('拡張子が .apk のAndroidファイルを選択してください。');
+                                alert('拡張子が .apk または .xapk のAndroidファイルを選択してください。');
                               }
                             }}
                             className="w-full flex flex-col items-center justify-center p-6 border-2 border-dashed border-lime-500/40 hover:border-lime-500 rounded-2xl bg-neutral-800/40 hover:bg-neutral-800/80 cursor-pointer transition-colors group"
                           >
                             <FileArchive className="w-10 h-10 text-lime-400 group-hover:scale-110 transition-transform mb-2" />
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <span className="text-[10px] font-black px-2 py-0.5 rounded bg-lime-500/20 text-lime-400">
+                                .APK
+                              </span>
+                              <span className="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">
+                                .XAPK
+                              </span>
+                            </div>
                             <div className="text-xs font-bold text-white">
-                              {apkFile ? apkFile.name : 'APKファイルをドラッグ＆ドロップ または クリックして選択'}
+                              {apkFile ? apkFile.name : 'APK または XAPK ファイルをドラッグ＆ドロップ / クリックして選択'}
                             </div>
                             <div className="text-[11px] text-neutral-400 mt-1">
-                              AndroidManifest.xml、アプリアイコン、パッケージ構成を自動解析します
+                              AndroidManifest.xml、manifest.json、アプリアイコン、パッケージ構成を自動解析します
                             </div>
                             <input
                               type="file"
-                              accept=".apk,application/vnd.android.package-archive"
+                              accept=".apk,.xapk,application/vnd.android.package-archive,application/octet-stream"
                               onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) handleSelectApkFile(file);

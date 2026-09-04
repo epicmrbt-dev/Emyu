@@ -166,7 +166,7 @@ export const Carousel: React.FC<CarouselProps> = ({
               登録されているソフトがありません
             </h2>
             <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md">
-              APKファイルを直接画面にドラッグ＆ドロップするか、ボタンから登録できます
+              APK / XAPK ファイルを直接画面にドラッグ＆ドロップするか、ボタンから登録できます
             </p>
             <div className="flex items-center gap-2 mt-1">
               <button
@@ -177,7 +177,7 @@ export const Carousel: React.FC<CarouselProps> = ({
                 className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-lime-500 hover:bg-lime-400 text-black font-black text-xs shadow-md transition-all hover:scale-105 active:scale-95"
               >
                 <Smartphone className="w-4 h-4" />
-                <span>APKファイルを登録する</span>
+                <span>APK / XAPK を登録する</span>
               </button>
               <button
                 onClick={() => {
@@ -282,7 +282,7 @@ export const Carousel: React.FC<CarouselProps> = ({
             );
           })}
 
-          {/* Add New APK Tile */}
+          {/* Add New APK / XAPK Tile */}
           <div
             id="add-apk-tile"
             onClick={() => {
@@ -290,7 +290,7 @@ export const Carousel: React.FC<CarouselProps> = ({
               onOpenApkModal();
             }}
             className="flex-shrink-0 cursor-pointer transition-all duration-200 scale-90 opacity-85 hover:opacity-100 hover:scale-95 rounded-2xl"
-            title="Android APKを登録する"
+            title="Android APK / XAPK を登録する"
           >
             <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-lime-500/10 dark:bg-lime-950/40 border-2 border-dashed border-lime-500/50 hover:border-lime-400 flex flex-col items-center justify-center gap-3 transition-colors shadow-sm group">
               <div className="w-14 h-14 rounded-full bg-lime-500 text-black flex items-center justify-center group-hover:scale-110 transition-transform shadow-md">
@@ -298,7 +298,7 @@ export const Carousel: React.FC<CarouselProps> = ({
               </div>
               <div className="text-center px-2">
                 <span className="text-xs font-black text-lime-700 dark:text-lime-300 block group-hover:text-lime-500">
-                  APKを登録
+                  APK / XAPK登録
                 </span>
                 <span className="text-[10px] text-gray-500 dark:text-gray-400 font-mono">
                   Androidソフト

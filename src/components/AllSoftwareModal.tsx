@@ -96,7 +96,7 @@ export const AllSoftwareModal: React.FC<AllSoftwareModalProps> = ({
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-lime-500 text-black text-xs font-black hover:bg-lime-400 whitespace-nowrap shadow-sm transition-transform hover:scale-105"
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>APK登録</span>
+                <span>APK/XAPK登録</span>
               </button>
             )}
 

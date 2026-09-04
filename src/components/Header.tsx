@@ -113,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Right: Mode Toggle, Quick Settings, Wi-Fi, Battery, Clock, Sleep */}
       <div className="flex items-center gap-2.5 sm:gap-4">
-        {/* APK Register Button */}
+        {/* APK / XAPK Register Button */}
         {onOpenApkModal && (
           <button
             onClick={() => {
@@ -121,10 +121,10 @@ export const Header: React.FC<HeaderProps> = ({
               onOpenApkModal();
             }}
             className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-lime-500 hover:bg-lime-400 text-black shadow-sm transition-all hover:scale-105 active:scale-95"
-            title="Android APK を登録済みソフトに追加"
+            title="Android APK / XAPK を登録済みソフトに追加"
           >
             <Smartphone className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline text-[11px]">APK登録</span>
+            <span className="hidden sm:inline text-[11px]">APK/XAPK登録</span>
           </button>
         )}
 

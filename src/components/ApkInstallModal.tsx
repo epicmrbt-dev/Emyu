@@ -216,14 +216,14 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-black text-gray-900 dark:text-white">
-                  Android APK を登録
+                  Android APK / XAPK を登録
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-lime-500 text-black">
                   登録済みソフトに追加
                 </span>
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                APKファイルを解析し、Switchホーム画面の登録済みソフトに登録します
+                APK / XAPKファイルを解析し、Switchホーム画面の登録済みソフトに登録します
               </p>
             </div>
           </div>
@@ -253,7 +253,7 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
             }`}
           >
             <UploadCloud className="w-4 h-4" />
-            <span>手元のAPKを読み込む</span>
+            <span>手元のAPK / XAPKを読み込む</span>
           </button>
           <button
             type="button"
@@ -274,7 +274,7 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
 
         {/* Modal Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          {/* Tab 1: Upload APK File */}
+          {/* Tab 1: Upload APK / XAPK File */}
           {activeTab === 'upload' && (
             <div className="space-y-4">
               {/* Drop Zone */}
@@ -283,17 +283,22 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
                 onDrop={(e) => {
                   e.preventDefault();
                   const file = e.dataTransfer.files?.[0];
-                  if (file && (file.name.toLowerCase().endsWith('.apk') || file.type.includes('package-archive'))) {
+                  if (
+                    file &&
+                    (file.name.toLowerCase().endsWith('.apk') ||
+                      file.name.toLowerCase().endsWith('.xapk') ||
+                      file.type.includes('package-archive'))
+                  ) {
                     processApkFile(file);
                   } else {
-                    alert('拡張子が .apk のAndroidファイルを選択してください。');
+                    alert('拡張子が .apk または .xapk のAndroidファイルを選択してください。');
                   }
                 }}
                 className="relative group border-2 border-dashed border-lime-500/40 hover:border-lime-500 dark:border-lime-500/50 rounded-2xl p-6 flex flex-col items-center justify-center text-center bg-lime-500/5 hover:bg-lime-500/10 transition-colors cursor-pointer"
               >
                 <input
                   type="file"
-                  accept=".apk,application/vnd.android.package-archive"
+                  accept=".apk,.xapk,application/vnd.android.package-archive,application/octet-stream"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) processApkFile(file);
@@ -303,11 +308,19 @@ export const ApkInstallModal: React.FC<ApkInstallModalProps> = ({
                 <div className="w-14 h-14 rounded-2xl bg-lime-500/20 text-lime-600 dark:text-lime-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                   <FileArchive className="w-7 h-7" />
                 </div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded bg-lime-500/20 text-lime-700 dark:text-lime-300">
+                    .APK
+                  </span>
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                    .XAPK
+                  </span>
+                </div>
                 <h4 className="text-sm font-bold text-gray-900 dark:text-white">
-                  {apkFile ? apkFile.name : 'APKファイルをドラッグ＆ドロップ または クリックして選択'}
+                  {apkFile ? apkFile.name : 'APK または XAPK ファイルをドラッグ＆ドロップ / クリックして選択'}
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-sm">
-                  AndroidManifest.xml のデコード、アプリアイコンの抽出、DEXパッケージの解析を自動で行います
+                  AndroidManifest.xml / manifest.json のデコード、アプリアイコンの抽出、Base APKの解析を自動で行います
                 </p>
                 {apkFile && (
                   <span className="mt-2 text-[11px] font-mono text-lime-600 dark:text-lime-400 bg-lime-500/15 px-2.5 py-0.5 rounded-full">

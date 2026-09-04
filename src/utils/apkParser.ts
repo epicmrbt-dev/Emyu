@@ -187,10 +187,10 @@ export async function parseApkFile(
     onStatus = onStatusCallback;
   }
 
-  onStatus?.('APKバイナリをロード中 (JSZip解凍)...');
+  onStatus?.('APK / XAPKバイナリをロード中 (JSZip解凍)...');
   const zip = new JSZip();
   const zipContent = await zip.loadAsync(file);
-  onStatus?.('AndroidManifest.xml を解析中...');
+  onStatus?.('パッケージ構造を解析中...');
 
   let packageName = '';
   let appName = '';
@@ -201,10 +201,69 @@ export async function parseApkFile(
   const permissions: string[] = [];
   const activities: string[] = [];
   let mainActivity = '';
+  let iconDataUrl = '';
 
-  // 1. Read AndroidManifest.xml
-  const manifestFile = zipContent.file('AndroidManifest.xml');
+  let targetZip = zipContent;
+
+  // Check if this is an XAPK archive (contains manifest.json or inner .apk files)
+  const xapkManifestFile = zipContent.file('manifest.json');
+  if (xapkManifestFile) {
+    onStatus?.('XAPK manifest.json を解析中...');
+    try {
+      const text = await xapkManifestFile.async('text');
+      const xapkData = JSON.parse(text);
+      if (xapkData.package_name) packageName = xapkData.package_name;
+      if (xapkData.name) appName = xapkData.name;
+      if (xapkData.version_name) versionName = String(xapkData.version_name);
+      if (xapkData.version_code) versionCode = Number(xapkData.version_code);
+      if (xapkData.min_sdk_version) minSdkVersion = Number(xapkData.min_sdk_version);
+      if (xapkData.target_sdk_version) targetSdkVersion = Number(xapkData.target_sdk_version);
+      if (Array.isArray(xapkData.permissions)) {
+        for (const p of xapkData.permissions) {
+          if (!permissions.includes(p)) permissions.push(p);
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to parse XAPK manifest.json:', err);
+    }
+  }
+
+  // Check for root icon in XAPK
+  const rootXapkIcon = zipContent.file('icon.png') || zipContent.file('icon.webp');
+  if (rootXapkIcon) {
+    try {
+      const base64 = await rootXapkIcon.async('base64');
+      iconDataUrl = `data:image/png;base64,${base64}`;
+    } catch (err) {
+      console.warn('Failed to read root XAPK icon:', err);
+    }
+  }
+
+  // Check for inner APK files in XAPK (e.g. base.apk, com.example.app.apk)
+  const innerApkFiles: JSZip.JSZipObject[] = [];
+  zipContent.forEach((path, entry) => {
+    if (path.toLowerCase().endsWith('.apk') && !entry.dir) {
+      innerApkFiles.push(entry);
+    }
+  });
+
+  if (innerApkFiles.length > 0) {
+    onStatus?.('XAPK内のBase APKを展開・解析中...');
+    // Prioritize base.apk or largest / first apk
+    const baseEntry = innerApkFiles.find((f) => f.name.toLowerCase().includes('base.apk')) || innerApkFiles[0];
+    try {
+      const baseBuffer = await baseEntry.async('arraybuffer');
+      const innerZip = new JSZip();
+      targetZip = await innerZip.loadAsync(baseBuffer);
+    } catch (err) {
+      console.warn('Could not unpack inner APK from XAPK:', err);
+    }
+  }
+
+  // 1. Read AndroidManifest.xml from targetZip
+  const manifestFile = targetZip.file('AndroidManifest.xml');
   if (manifestFile) {
+    onStatus?.('AndroidManifest.xml を解析中...');
     const manifestBuffer = await manifestFile.async('arraybuffer');
     const strings = parseAxmlStrings(manifestBuffer);
 
@@ -247,50 +306,59 @@ export async function parseApkFile(
       const lastPart = parts[parts.length - 1];
       appName = lastPart.charAt(0).toUpperCase() + lastPart.slice(1);
     } else {
-      appName = actualFileName.replace(/\.apk$/i, '').replace(/[-_]/g, ' ');
+      appName = actualFileName.replace(/\.(apk|xapk)$/i, '').replace(/[-_]/g, ' ');
       appName = appName.charAt(0).toUpperCase() + appName.slice(1);
     }
   }
 
-  // 3. Find and extract highest resolution app icon
-  let iconDataUrl = '';
-  const imageExtensions = ['.png', '.webp', '.jpg', '.jpeg'];
-  const iconCandidates: { path: string; score: number }[] = [];
+  // 3. Find and extract highest resolution app icon (if not already extracted from XAPK root)
+  if (!iconDataUrl) {
+    const imageExtensions = ['.png', '.webp', '.jpg', '.jpeg'];
+    const iconCandidates: { path: string; score: number }[] = [];
 
-  zipContent.forEach((relativePath) => {
-    const lower = relativePath.toLowerCase();
-    const hasValidExt = imageExtensions.some((ext) => lower.endsWith(ext));
-    if (!hasValidExt) return;
+    const searchZipForIcons = (z: JSZip) => {
+      z.forEach((relativePath) => {
+        const lower = relativePath.toLowerCase();
+        const hasValidExt = imageExtensions.some((ext) => lower.endsWith(ext));
+        if (!hasValidExt) return;
 
-    let score = 0;
-    if (lower.includes('ic_launcher')) score += 100;
-    else if (lower.includes('icon') || lower.includes('app_icon')) score += 80;
-    else if (lower.includes('logo')) score += 50;
+        let score = 0;
+        if (lower.includes('ic_launcher')) score += 100;
+        else if (lower.includes('icon') || lower.includes('app_icon')) score += 80;
+        else if (lower.includes('logo')) score += 50;
 
-    if (lower.includes('xxxhdpi')) score += 50;
-    else if (lower.includes('xxhdpi')) score += 40;
-    else if (lower.includes('xhdpi')) score += 30;
-    else if (lower.includes('hdpi')) score += 20;
-    else if (lower.includes('mdpi')) score += 10;
+        if (lower.includes('xxxhdpi')) score += 50;
+        else if (lower.includes('xxhdpi')) score += 40;
+        else if (lower.includes('xhdpi')) score += 30;
+        else if (lower.includes('hdpi')) score += 20;
+        else if (lower.includes('mdpi')) score += 10;
 
-    if (score > 0) {
-      iconCandidates.push({ path: relativePath, score });
+        if (score > 0) {
+          iconCandidates.push({ path: relativePath, score });
+        }
+      });
+    };
+
+    searchZipForIcons(targetZip);
+    if (iconCandidates.length === 0 && targetZip !== zipContent) {
+      searchZipForIcons(zipContent);
     }
-  });
 
-  iconCandidates.sort((a, b) => b.score - a.score);
+    iconCandidates.sort((a, b) => b.score - a.score);
 
-  if (iconCandidates.length > 0) {
-    try {
-      const bestIconFile = zipContent.file(iconCandidates[0].path);
-      if (bestIconFile) {
-        const base64 = await bestIconFile.async('base64');
-        const ext = iconCandidates[0].path.split('.').pop()?.toLowerCase() || 'png';
-        const mime = ext === 'webp' ? 'image/webp' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : 'image/png';
-        iconDataUrl = `data:${mime};base64,${base64}`;
+    if (iconCandidates.length > 0) {
+      try {
+        const bestZip = targetZip.file(iconCandidates[0].path) ? targetZip : zipContent;
+        const bestIconFile = bestZip.file(iconCandidates[0].path);
+        if (bestIconFile) {
+          const base64 = await bestIconFile.async('base64');
+          const ext = iconCandidates[0].path.split('.').pop()?.toLowerCase() || 'png';
+          const mime = ext === 'webp' ? 'image/webp' : ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : 'image/png';
+          iconDataUrl = `data:${mime};base64,${base64}`;
+        }
+      } catch (err) {
+        console.warn('Failed to extract APK icon from zip:', err);
       }
-    } catch (err) {
-      console.warn('Failed to extract APK icon from zip:', err);
     }
   }
 
@@ -313,7 +381,7 @@ export async function parseApkFile(
 
   let foundHtmlFile = null;
   for (const candidate of htmlCandidates) {
-    const f = zipContent.file(candidate);
+    const f = targetZip.file(candidate) || zipContent.file(candidate);
     if (f) {
       foundHtmlFile = f;
       break;
@@ -322,9 +390,9 @@ export async function parseApkFile(
 
   // Also check any .html inside assets/
   if (!foundHtmlFile) {
-    zipContent.forEach((path) => {
+    targetZip.forEach((path) => {
       if (!foundHtmlFile && path.startsWith('assets/') && path.toLowerCase().endsWith('index.html')) {
-        foundHtmlFile = zipContent.file(path);
+        foundHtmlFile = targetZip.file(path);
       }
     });
   }
@@ -354,7 +422,7 @@ export async function parseApkFile(
 
   // 5. DEX File check (classes.dex)
   let dexClassCount = 0;
-  const dexFile = zipContent.file('classes.dex');
+  const dexFile = targetZip.file('classes.dex') || zipContent.file('classes.dex');
   if (dexFile) {
     try {
       const dexBuffer = await dexFile.async('arraybuffer');

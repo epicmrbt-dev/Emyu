@@ -137,7 +137,12 @@ export default function App() {
       e.preventDefault();
       setIsDraggingApkOverScreen(false);
       const file = e.dataTransfer?.files?.[0];
-      if (file && (file.name.toLowerCase().endsWith('.apk') || file.type.includes('package-archive'))) {
+      if (
+        file &&
+        (file.name.toLowerCase().endsWith('.apk') ||
+          file.name.toLowerCase().endsWith('.xapk') ||
+          file.type.includes('package-archive'))
+      ) {
         sound.playCartridge();
         setPendingApkFile(file);
         setIsApkInstallOpen(true);
@@ -421,17 +426,25 @@ export default function App() {
           initialFile={pendingApkFile}
         />
 
-        {/* Drag and Drop APK Fullscreen Overlay */}
+        {/* Drag and Drop APK / XAPK Fullscreen Overlay */}
         {isDraggingApkOverScreen && (
           <div className="fixed inset-0 z-50 bg-lime-950/85 backdrop-blur-md border-8 border-dashed border-lime-400 flex flex-col items-center justify-center p-8 pointer-events-none animate-pulse select-none">
             <div className="w-24 h-24 rounded-3xl bg-lime-500 text-black flex items-center justify-center shadow-2xl mb-4 scale-110">
               <Smartphone className="w-12 h-12" />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-wide">
-              APKファイルをドロップして登録！
+            <div className="flex items-center gap-2 mb-1">
+              <span className="px-3 py-1 rounded-full bg-lime-400 text-black text-xs font-black">
+                .APK
+              </span>
+              <span className="px-3 py-1 rounded-full bg-emerald-400 text-black text-xs font-black">
+                .XAPK
+              </span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-wide mt-2">
+              APK / XAPK ファイルをドロップして登録！
             </h2>
-            <p className="text-lime-300 text-sm mt-2 font-bold">
-              Nintendo Switch の登録済みソフトに直接インストールします
+            <p className="text-lime-300 text-sm mt-2 font-bold max-w-md text-center">
+              Android APKおよびXAPK(Split APK・OBBパッケージ)を解析して、Nintendo Switch の登録済みソフトに追加します
             </p>
           </div>
         )}
